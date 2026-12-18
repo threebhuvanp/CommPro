@@ -1,17 +1,17 @@
-import { CalendarPlus, Clock, Info, Loader2, Users, Wrench } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Clock, Info, Loader2, Users, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { HallImage } from "../components/HallImage";
 import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
 import { MonthlyAvailabilityCalendar } from "../components/MonthlyAvailabilityCalendar";
+import { StatusBadge } from "../components/StatusBadge";
 import { useToast } from "../context/ToastContext";
 import { bookingsApi, getApiErrorMessage, hallsApi } from "../lib/api";
 import { formatDate, formatTime, getTodayInputDate } from "../lib/format";
-import type { AvailabilityResponse, Hall } from "../types/api";
+import type { AvailabilityResponse, Booking, Hall } from "../types/api";
 
 export function BookHallPage() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { showToast } = useToast();
 
   const initialHallId = Number(searchParams.get("hallId") || 0);
@@ -36,6 +36,7 @@ export function BookHallPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
 
   const loadHalls = useCallback(async () => {
     setLoadingHalls(true);
@@ -103,7 +104,7 @@ export function BookHallPage() {
 
     setSubmitting(true);
     try {
-      await bookingsApi.create({
+      const created = await bookingsApi.create({
         hallId,
         eventName: eventName.trim(),
         eventDescription: eventDescription.trim() ? eventDescription.trim() : null,
@@ -113,7 +114,7 @@ export function BookHallPage() {
         attendees: parsedAttendees,
       });
       showToast("Booking request submitted for admin review!", "success");
-      navigate("/bookings");
+      setConfirmedBooking(created);
     } catch (err) {
       const msg = getApiErrorMessage(err, "Failed to submit booking request");
       setSubmitError(msg);
@@ -147,7 +148,79 @@ export function BookHallPage() {
       {hallsError ? <ErrorBanner message={hallsError} onRetry={loadHalls} /> : null}
 
       {!loadingHalls && !hallsError ? (
-        halls.length === 0 ? (
+        confirmedBooking ? (
+          <div className="mx-auto max-w-2xl rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-8 text-center sm:p-10 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#3E6B52]/30 bg-[#3E6B52]/10 text-[#2D523D] dark:border-[#7BB694]/30 dark:text-[#A8D5BA]">
+              <CheckCircle2 className="h-6 w-6" />
+            </div>
+            <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#A18B68] dark:text-[#C5B08B]">
+              Reservation Request Received
+            </p>
+            <h2 className="mt-2 font-serif text-3xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+              {confirmedBooking.eventName}
+            </h2>
+            <div className="mt-3 flex justify-center">
+              <StatusBadge status={confirmedBooking.status} />
+            </div>
+
+            <div className="mt-6 grid gap-3 rounded-lg border border-[#D9D2C5]/80 bg-[#F3F0E9]/60 p-5 text-left text-xs text-[#5C5850] sm:grid-cols-2 dark:border-[#2E2F29] dark:bg-[#151613] dark:text-[#B8B2A6]">
+              <div>
+                <span className="block text-[10px] uppercase tracking-[0.14em] text-[#6E6A61] dark:text-[#9E998E]">
+                  Venue
+                </span>
+                <span className="mt-0.5 block font-medium text-[#242522] dark:text-[#F3F0E9]">
+                  {selectedHall?.name ?? `Hall #${confirmedBooking.hallId}`}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10px] uppercase tracking-[0.14em] text-[#6E6A61] dark:text-[#9E998E]">
+                  Date &amp; Time
+                </span>
+                <span className="mt-0.5 block font-medium text-[#242522] dark:text-[#F3F0E9]">
+                  {formatDate(confirmedBooking.bookingDate)} ·{" "}
+                  {formatTime(confirmedBooking.startTime)} –{" "}
+                  {formatTime(confirmedBooking.endTime)}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10px] uppercase tracking-[0.14em] text-[#6E6A61] dark:text-[#9E998E]">
+                  Attendees
+                </span>
+                <span className="mt-0.5 block font-medium text-[#242522] dark:text-[#F3F0E9]">
+                  {confirmedBooking.attendees} guests
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10px] uppercase tracking-[0.14em] text-[#6E6A61] dark:text-[#9E998E]">
+                  Reference
+                </span>
+                <span className="mt-0.5 block font-medium text-[#242522] dark:text-[#F3F0E9]">
+                  Request #{confirmedBooking.id}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <Link
+                to="/bookings"
+                className="rounded-full bg-[#242522] px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#F3F0E9] transition-colors hover:bg-[#3A3B36] dark:bg-[#C5B08B] dark:text-[#151613] dark:hover:bg-[#D4C2A1]"
+              >
+                View My Reservations
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmedBooking(null);
+                  setEventName("");
+                  setEventDescription("");
+                }}
+                className="rounded-full border border-[#D9D2C5] px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#242522] transition-colors hover:border-[#242522] dark:border-[#383932] dark:text-[#F3F0E9]"
+              >
+                Submit Another Request
+              </button>
+            </div>
+          </div>
+        ) : halls.length === 0 ? (
           <div className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-10 text-center text-sm text-[#6E6A61] dark:border-[#2E2F29] dark:bg-[#1E1F1B] dark:text-[#9E998E]">
             No active community halls are currently available for booking.
           </div>

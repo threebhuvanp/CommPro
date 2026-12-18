@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BarChart3,
   Building2,
   Calendar,
   Check,
@@ -10,20 +11,20 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
-import { Reveal } from "../components/MotionPrimitives";
+import { DashboardSkeleton, ErrorBanner } from "../components/LoadingState";
+import { AnimatedCounter, Reveal } from "../components/MotionPrimitives";
 import { StatusBadge } from "../components/StatusBadge";
 import { useToast } from "../context/ToastContext";
 import { adminApi, getApiErrorMessage, hallsApi } from "../lib/api";
 import { formatDate, formatTime } from "../lib/format";
-import type { Booking } from "../types/api";
+import type { Booking, Hall } from "../types/api";
 
 export function AdminDashboardPage() {
   const { showToast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [hallCount, setHallCount] = useState(0);
+  const [halls, setHalls] = useState<Hall[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [processingId, setProcessingId] = useState<number | null>(null);
@@ -37,7 +38,7 @@ export function AdminDashboardPage() {
         hallsApi.list(),
       ]);
       setBookings(bookingsData);
-      setHallCount(hallsData.length);
+      setHalls(hallsData);
     } catch (err) {
       setError(getApiErrorMessage(err, "Failed to load admin dashboard"));
     } finally {
@@ -68,9 +69,61 @@ export function AdminDashboardPage() {
   const pendingBookings = bookings.filter((b) => b.status === "pending");
   const approvedCount = bookings.filter((b) => b.status === "approved").length;
   const rejectedCount = bookings.filter((b) => b.status === "rejected").length;
+  const cancelledCount = bookings.filter((b) => b.status === "cancelled").length;
+
   const recentBookings = [...bookings]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 5);
+
+  const statusBreakdown = useMemo(() => {
+    const total = Math.max(bookings.length, 1);
+    return [
+      {
+        label: "Approved",
+        count: approvedCount,
+        pct: Math.round((approvedCount / total) * 100),
+        barClass: "bg-[#3E6B52] dark:bg-[#7BB694]",
+      },
+      {
+        label: "Pending",
+        count: pendingBookings.length,
+        pct: Math.round((pendingBookings.length / total) * 100),
+        barClass: "bg-[#A18B68] dark:bg-[#C5B08B]",
+      },
+      {
+        label: "Rejected",
+        count: rejectedCount,
+        pct: Math.round((rejectedCount / total) * 100),
+        barClass: "bg-[#8C3B3B] dark:bg-[#D98282]",
+      },
+      {
+        label: "Cancelled",
+        count: cancelledCount,
+        pct: Math.round((cancelledCount / total) * 100),
+        barClass: "bg-[#8A857B] dark:bg-[#6E6A61]",
+      },
+    ];
+  }, [bookings.length, approvedCount, pendingBookings.length, rejectedCount, cancelledCount]);
+
+  const hallDemand = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const b of bookings) {
+      counts.set(b.hallId, (counts.get(b.hallId) ?? 0) + 1);
+    }
+    const items = halls.map((h) => ({
+      id: h.id,
+      name: h.name,
+      count: counts.get(h.id) ?? 0,
+    }));
+    const maxCount = Math.max(...items.map((i) => i.count), 1);
+    return items
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6)
+      .map((item) => ({
+        ...item,
+        pct: Math.round((item.count / maxCount) * 100),
+      }));
+  }, [halls, bookings]);
 
   return (
     <div className="space-y-8">
@@ -83,7 +136,7 @@ export function AdminDashboardPage() {
             Facility Operations Overview
           </h1>
           <p className="mt-1.5 text-sm text-[#6E6A61] dark:text-[#9E998E]">
-            Review booking requests, prevent schedule conflicts, and manage hall maintenance.
+            Review booking requests, monitor venue utilization, and manage hall maintenance.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -104,7 +157,7 @@ export function AdminDashboardPage() {
         </div>
       </div>
 
-      {loading ? <LoadingSpinner label="Loading admin overview..." /> : null}
+      {loading ? <DashboardSkeleton /> : null}
       {error ? <ErrorBanner message={error} onRetry={loadData} /> : null}
 
       {!loading && !error ? (
@@ -116,7 +169,12 @@ export function AdminDashboardPage() {
               { label: "Approved Bookings", value: approvedCount, icon: CheckCircle2 },
               { label: "Total Requests", value: bookings.length, icon: Calendar },
               { label: "Rejected Bookings", value: rejectedCount, icon: X },
-              { label: "Total Halls", value: hallCount, icon: Building2 },
+              { label: "Total Halls", value: halls.length, icon: Building2 },
+              {
+                label: "Active Venues",
+                value: halls.filter((h) => h.isActive).length,
+                icon: BarChart3,
+              },
             ].map((stat, idx) => {
               const Icon = stat.icon;
               return (
@@ -129,12 +187,98 @@ export function AdminDashboardPage() {
                       <Icon className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
                     </div>
                     <p className="mt-3 font-serif text-4xl font-normal text-[#242522] dark:text-[#F3F0E9]">
-                      {stat.value}
+                      <AnimatedCounter value={stat.value} />
                     </p>
                   </div>
                 </Reveal>
               );
             })}
+          </div>
+
+          {/* Analytics Charts */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Reveal>
+              <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-7 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
+                  <div>
+                    <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+                      Reservation Distribution
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                      Breakdown across {bookings.length} total requests
+                    </p>
+                  </div>
+                  <BarChart3 className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
+                </div>
+
+                <div className="space-y-4">
+                  {statusBreakdown.map((item) => (
+                    <div key={item.label} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#242522] dark:text-[#F3F0E9]">
+                          {item.label}
+                        </span>
+                        <span className="text-[#6E6A61] dark:text-[#9E998E]">
+                          {item.count} ({bookings.length === 0 ? 0 : item.pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE4D8] dark:bg-[#151613]">
+                        <div
+                          style={{ width: `${bookings.length === 0 ? 0 : item.pct}%` }}
+                          className={`h-full rounded-full transition-all duration-700 ease-out ${item.barClass}`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </Reveal>
+
+            <Reveal delayMs={80}>
+              <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-7 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
+                  <div>
+                    <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+                      Venue Demand
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                      Requests per architectural space
+                    </p>
+                  </div>
+                  <Building2 className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
+                </div>
+
+                {hallDemand.length === 0 ? (
+                  <p className="text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                    No venue data available.
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {hallDemand.map((item) => (
+                      <div key={item.id} className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <Link
+                            to={`/halls/${item.id}`}
+                            className="truncate font-medium text-[#242522] hover:text-[#A18B68] dark:text-[#F3F0E9] dark:hover:text-[#C5B08B]"
+                          >
+                            {item.name}
+                          </Link>
+                          <span className="shrink-0 text-[#6E6A61] dark:text-[#9E998E]">
+                            {item.count} {item.count === 1 ? "request" : "requests"}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE4D8] dark:bg-[#151613]">
+                          <div
+                            style={{ width: `${item.count === 0 ? 0 : item.pct}%` }}
+                            className="h-full rounded-full bg-[#A18B68] transition-all duration-700 ease-out dark:bg-[#C5B08B]"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </Reveal>
           </div>
 
           {/* Pending Requests Queue */}
@@ -224,49 +368,103 @@ export function AdminDashboardPage() {
             )}
           </section>
 
-          <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-7 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
-            <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
-              <div>
-                <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
-                  Recent Booking Activity
-                </h2>
-                <p className="mt-0.5 text-xs text-[#6E6A61] dark:text-[#9E998E]">
-                  Latest requests across all halls
-                </p>
+          {/* Hall Management Overview + Recent Activity */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-7 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+              <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
+                <div>
+                  <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+                    Hall Portfolio
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                    Active and inactive community venues
+                  </p>
+                </div>
+                <Link
+                  to="/halls"
+                  className="link-underline text-xs font-medium uppercase tracking-[0.16em] text-[#A18B68] hover:text-[#242522] dark:text-[#C5B08B] dark:hover:text-[#F3F0E9]"
+                >
+                  Catalogue
+                </Link>
               </div>
-              <Link
-                to="/admin/bookings"
-                className="link-underline text-xs font-medium uppercase tracking-[0.16em] text-[#A18B68] hover:text-[#242522] dark:text-[#C5B08B] dark:hover:text-[#F3F0E9]"
-              >
-                View all
-              </Link>
-            </div>
-            {recentBookings.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-[#D9D2C5] p-6 text-center text-sm text-[#6E6A61] dark:border-[#2E2F29] dark:text-[#9E998E]">
-                No booking activity yet.
-              </p>
-            ) : (
               <div className="divide-y divide-[#D9D2C5]/70 dark:divide-[#2E2F29]">
-                {recentBookings.map((booking) => (
+                {halls.map((hall) => (
                   <div
-                    key={booking.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                    key={hall.id}
+                    className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
                   >
-                    <div>
-                      <p className="font-serif text-base text-[#242522] dark:text-[#F3F0E9]">
-                        {booking.eventName}
-                      </p>
-                      <p className="text-xs text-[#6E6A61] dark:text-[#9E998E]">
-                        {booking.memberName ?? `User #${booking.userId}`} ·{" "}
-                        {new Date(booking.createdAt).toLocaleDateString()}
+                    <div className="min-w-0">
+                      <Link
+                        to={`/halls/${hall.id}`}
+                        className="truncate font-serif text-base text-[#242522] hover:text-[#A18B68] dark:text-[#F3F0E9] dark:hover:text-[#C5B08B]"
+                      >
+                        {hall.name}
+                      </Link>
+                      <p className="truncate text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                        {hall.hallType} · Max {hall.capacity}
+                        {hall.hourlyRate !== null
+                          ? ` · ${hall.hourlyRate.toLocaleString()}/hr`
+                          : ""}
                       </p>
                     </div>
-                    <StatusBadge status={booking.status} />
+                    <span
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] ${
+                        hall.isActive
+                          ? "border-[#3E6B52]/35 bg-[#3E6B52]/10 text-[#2D523D] dark:border-[#7BB694]/35 dark:bg-[#7BB694]/10 dark:text-[#A8D5BA]"
+                          : "border-[#D9D2C5] bg-[#EAE4D8]/60 text-[#6E6A61] dark:border-[#383932] dark:bg-[#262722] dark:text-[#9E998E]"
+                      }`}
+                    >
+                      {hall.isActive ? "Active" : "Inactive"}
+                    </span>
                   </div>
                 ))}
               </div>
-            )}
-          </section>
+            </section>
+
+            <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-7 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+              <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
+                <div>
+                  <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+                    Recent Booking Activity
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                    Latest requests across all halls
+                  </p>
+                </div>
+                <Link
+                  to="/admin/bookings"
+                  className="link-underline text-xs font-medium uppercase tracking-[0.16em] text-[#A18B68] hover:text-[#242522] dark:text-[#C5B08B] dark:hover:text-[#F3F0E9]"
+                >
+                  View all
+                </Link>
+              </div>
+              {recentBookings.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-[#D9D2C5] p-6 text-center text-sm text-[#6E6A61] dark:border-[#2E2F29] dark:text-[#9E998E]">
+                  No booking activity yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#D9D2C5]/70 dark:divide-[#2E2F29]">
+                  {recentBookings.map((booking) => (
+                    <div
+                      key={booking.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <p className="font-serif text-base text-[#242522] dark:text-[#F3F0E9]">
+                          {booking.eventName}
+                        </p>
+                        <p className="text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                          {booking.memberName ?? `User #${booking.userId}`} ·{" "}
+                          {new Date(booking.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <StatusBadge status={booking.status} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         </>
       ) : null}
     </div>

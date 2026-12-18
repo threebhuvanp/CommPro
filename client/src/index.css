@@ -84,6 +84,17 @@
   transform-origin: left;
 }
 
+/* Subtle architectural paper grain texture */
+.bg-editorial-grain {
+  background-image: radial-gradient(rgba(36, 37, 34, 0.035) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.dark .bg-editorial-grain {
+  background-image: radial-gradient(rgba(243, 240, 233, 0.035) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
 /* Page transition keyframe */
 @keyframes pageSettle {
   from {

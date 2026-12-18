@@ -13,6 +13,28 @@ export function LoadingSpinner({ label = "Loading..." }: { label?: string }) {
   );
 }
 
+export function DashboardSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden="true">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-28 animate-pulse rounded-xl border border-[#D9D2C5]/70 bg-[#FAF8F4] p-5 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+          >
+            <div className="h-3 w-24 rounded bg-[#EAE4D8] dark:bg-[#2A2B25]" />
+            <div className="mt-5 h-8 w-14 rounded bg-[#EAE4D8] dark:bg-[#2A2B25]" />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="h-72 animate-pulse rounded-xl border border-[#D9D2C5]/70 bg-[#FAF8F4] lg:col-span-2 dark:border-[#2E2F29] dark:bg-[#1E1F1B]" />
+        <div className="h-72 animate-pulse rounded-xl border border-[#D9D2C5]/70 bg-[#FAF8F4] dark:border-[#2E2F29] dark:bg-[#1E1F1B]" />
+      </div>
+    </div>
+  );
+}
+
 export function ErrorBanner({
   message,
   onRetry,

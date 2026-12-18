@@ -257,3 +257,42 @@ export function PageTransition({
 }) {
   return <div className={`animate-page-settle ${className}`}>{children}</div>;
 }
+
+export function AnimatedCounter({
+  value,
+  durationMs = 700,
+}: {
+  value: number;
+  durationMs?: number;
+}) {
+  const reducedMotion = usePrefersReducedMotion();
+  const [displayValue, setDisplayValue] = useState<number>(value);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setDisplayValue(value);
+      return;
+    }
+
+    let rafId = 0;
+    const start = performance.now();
+    const from = 0;
+    const to = value;
+
+    const tick = (now: number) => {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / durationMs, 1);
+      // Cubic ease-out
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayValue(Math.round(from + (to - from) * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, durationMs, reducedMotion]);
+
+  return <span>{(reducedMotion ? value : displayValue).toLocaleString()}</span>;
+}

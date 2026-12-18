@@ -210,7 +210,7 @@ export function MonthlyAvailabilityCalendar({
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-7 gap-1.5">
+          <div key={displayMonth} className="animate-page-settle grid grid-cols-7 gap-1.5">
             {Array.from({ length: leadingEmptyDays }).map((_, i) => (
               <div key={`empty-${i}`} aria-hidden="true" />
             ))}
