@@ -1,33 +1,19 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
-import { LoadingSpinner } from "./components/LoadingState";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { AdminBlocksPage } from "./pages/AdminBlocksPage";
 import { AdminBookingsPage } from "./pages/AdminBookingsPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { BookHallPage } from "./pages/BookHallPage";
+import { HallDetailPage } from "./pages/HallDetailPage";
 import { HallsPage } from "./pages/HallsPage";
+import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MemberDashboardPage } from "./pages/MemberDashboardPage";
 import { MyBookingsPage } from "./pages/MyBookingsPage";
 import { RegisterPage } from "./pages/RegisterPage";
-
-function HomeRedirect() {
-  const { user, isLoading } = useAuth();
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <LoadingSpinner label="Loading HallBook..." />
-      </div>
-    );
-  }
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  return <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />;
-}
 
 export default function App() {
   return (
@@ -35,7 +21,7 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <Routes>
-            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
@@ -43,6 +29,7 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/halls" element={<HallsPage />} />
+                <Route path="/halls/:id" element={<HallDetailPage />} />
               </Route>
             </Route>
 
@@ -64,7 +51,7 @@ export default function App() {
               </Route>
             </Route>
 
-            <Route path="*" element={<HomeRedirect />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AuthProvider>
       </ToastProvider>

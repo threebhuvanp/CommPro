@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="750" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <g opacity="0.22" stroke="#64748B" stroke-width="2">
+    <path d="M0 560 H1200"/>
+    <path d="M180 560 V260 H1020 V560"/>
+    <path d="M260 560 V310 H940 V560"/>
+    <path d="M480 560 V380 H720 V560"/>
+  </g>
+  <rect x="520" y="255" width="160" height="160" rx="28" fill="#1D4ED8" fill-opacity="0.25" stroke="#3B82F6" stroke-width="2.5"/>
+  <path d="M565 365 V310 L600 285 L635 310 V365 M585 365 V335 H615 V365" stroke="#93C5FD" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="600" y="468" text-anchor="middle" fill="#E2E8F0" font-family="Inter, system-ui, sans-serif" font-size="28" font-weight="600">HallBook Venue</text>
+  <text x="600" y="504" text-anchor="middle" fill="#94A3B8" font-family="Inter, system-ui, sans-serif" font-size="18">Community Facility Photography</text>
+</svg>

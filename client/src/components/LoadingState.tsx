@@ -1,10 +1,14 @@
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 export function LoadingSpinner({ label = "Loading..." }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-500">
-      <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
-      <p className="text-sm font-medium">{label}</p>
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-col items-center justify-center gap-4 py-16 text-[#6E6A61] dark:text-[#A39E93]"
+    >
+      <div className="h-7 w-7 animate-spin rounded-full border border-[#D9D2C5] border-t-[#A18B68] dark:border-[#2E2F29] dark:border-t-[#C5B08B]" />
+      <p className="text-xs font-medium uppercase tracking-[0.2em]">{label}</p>
     </div>
   );
 }
@@ -17,16 +21,19 @@ export function ErrorBanner({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-900 sm:flex-row sm:items-center">
+    <div
+      role="alert"
+      className="flex flex-col items-start justify-between gap-3 rounded-lg border border-[#8C3B3B]/25 bg-[#8C3B3B]/5 p-4 text-[#6E2626] dark:border-[#D98282]/30 dark:bg-[#D98282]/10 dark:text-[#F2C6C6] sm:flex-row sm:items-center"
+    >
       <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-        <p className="text-sm font-medium">{message}</p>
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#8C3B3B] dark:text-[#E59898]" />
+        <p className="text-sm font-normal">{message}</p>
       </div>
       {onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+          className="rounded-md border border-[#8C3B3B]/30 bg-[#FAF8F4] px-3 py-1.5 text-xs font-medium tracking-wide text-[#6E2626] transition-colors hover:bg-[#8C3B3B]/10 dark:border-[#D98282]/30 dark:bg-[#1E1F1B] dark:text-[#F2C6C6] dark:hover:bg-[#D98282]/15"
         >
           Try again
         </button>

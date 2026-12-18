@@ -8,7 +8,7 @@ export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) 
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <div className="flex min-h-screen items-center justify-center bg-[#F3F0E9] dark:bg-[#151613]">
         <LoadingSpinner label="Verifying your session..." />
       </div>
     );

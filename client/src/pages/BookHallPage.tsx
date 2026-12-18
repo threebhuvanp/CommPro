@@ -1,7 +1,9 @@
 import { CalendarPlus, Clock, Info, Loader2, Users, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { HallImage } from "../components/HallImage";
 import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
+import { MonthlyAvailabilityCalendar } from "../components/MonthlyAvailabilityCalendar";
 import { useToast } from "../context/ToastContext";
 import { bookingsApi, getApiErrorMessage, hallsApi } from "../lib/api";
 import { formatDate, formatTime, getTodayInputDate } from "../lib/format";
@@ -14,6 +16,8 @@ export function BookHallPage() {
 
   const initialHallId = Number(searchParams.get("hallId") || 0);
   const initialDate = searchParams.get("date") || getTodayInputDate();
+  const initialStartTime = searchParams.get("startTime") || "10:00";
+  const initialEndTime = searchParams.get("endTime") || "12:00";
 
   const [halls, setHalls] = useState<Hall[]>([]);
   const [loadingHalls, setLoadingHalls] = useState(true);
@@ -21,8 +25,8 @@ export function BookHallPage() {
 
   const [hallId, setHallId] = useState<number>(initialHallId);
   const [bookingDate, setBookingDate] = useState<string>(initialDate);
-  const [startTime, setStartTime] = useState<string>("10:00");
-  const [endTime, setEndTime] = useState<string>("12:00");
+  const [startTime, setStartTime] = useState<string>(initialStartTime);
+  const [endTime, setEndTime] = useState<string>(initialEndTime);
   const [eventName, setEventName] = useState<string>("");
   const [eventDescription, setEventDescription] = useState<string>("");
   const [attendees, setAttendees] = useState<string>("50");
@@ -119,12 +123,23 @@ export function BookHallPage() {
     }
   };
 
+  const inputClassName =
+    "w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3.5 py-2.5 text-sm text-[#242522] placeholder:text-[#9E998E] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9] dark:focus:border-[#C5B08B]";
+
+  const labelClassName =
+    "mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-[#5C5850] dark:text-[#B8B2A6]";
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Request a Hall Booking</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Submit a booking request. Reservations are confirmed once approved by an administrator.
+    <div className="space-y-8">
+      <div className="border-b border-[#D9D2C5] pb-6 dark:border-[#2E2F29]">
+        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#A18B68] dark:text-[#C5B08B]">
+          Reservations
+        </p>
+        <h1 className="mt-1.5 font-serif text-3xl font-normal tracking-tight text-[#242522] sm:text-4xl dark:text-[#F3F0E9]">
+          Request a Hall Booking
+        </h1>
+        <p className="mt-1.5 text-sm text-[#6E6A61] dark:text-[#9E998E]">
+          Submit a reservation request. Bookings are confirmed upon administrator review.
         </p>
       </div>
 
@@ -133,31 +148,28 @@ export function BookHallPage() {
 
       {!loadingHalls && !hallsError ? (
         halls.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+          <div className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-10 text-center text-sm text-[#6E6A61] dark:border-[#2E2F29] dark:bg-[#1E1F1B] dark:text-[#9E998E]">
             No active community halls are currently available for booking.
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-8 lg:grid-cols-3">
             {/* Booking Form */}
             <form
               onSubmit={handleSubmit}
-              className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2"
+              className="space-y-5 rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-8 lg:col-span-2 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
             >
               {submitError ? <ErrorBanner message={submitError} /> : null}
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label
-                    htmlFor="hallId"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
-                  >
+                  <label htmlFor="hallId" className={labelClassName}>
                     Community Hall
                   </label>
                   <select
                     id="hallId"
                     value={hallId}
                     onChange={(e) => setHallId(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className={inputClassName}
                   >
                     {halls.map((h) => (
                       <option key={h.id} value={h.id}>
@@ -168,10 +180,7 @@ export function BookHallPage() {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="bookingDate"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
-                  >
+                  <label htmlFor="bookingDate" className={labelClassName}>
                     Booking Date
                   </label>
                   <input
@@ -181,24 +190,21 @@ export function BookHallPage() {
                     min={getTodayInputDate()}
                     value={bookingDate}
                     onChange={(e) => setBookingDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className={inputClassName}
                   />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="attendees"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
-                  >
+                  <label htmlFor="attendees" className={labelClassName}>
                     Expected Attendees{" "}
                     {selectedHall ? (
-                      <span className="text-slate-400">
+                      <span className="normal-case tracking-normal text-[#9E998E]">
                         (max {selectedHall.capacity})
                       </span>
                     ) : null}
                   </label>
                   <div className="relative">
-                    <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Users className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A18B68] dark:text-[#C5B08B]" />
                     <input
                       id="attendees"
                       type="number"
@@ -207,16 +213,13 @@ export function BookHallPage() {
                       max={selectedHall?.capacity ?? 10000}
                       value={attendees}
                       onChange={(e) => setAttendees(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                      className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 py-2.5 pl-10 pr-3.5 text-sm text-[#242522] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9] dark:focus:border-[#C5B08B]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="startTime"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
-                  >
+                  <label htmlFor="startTime" className={labelClassName}>
                     Start Time
                   </label>
                   <input
@@ -225,15 +228,12 @@ export function BookHallPage() {
                     required
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className={inputClassName}
                   />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="endTime"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
-                  >
+                  <label htmlFor="endTime" className={labelClassName}>
                     End Time
                   </label>
                   <input
@@ -242,15 +242,12 @@ export function BookHallPage() {
                     required
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className={inputClassName}
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label
-                    htmlFor="eventName"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
-                  >
+                  <label htmlFor="eventName" className={labelClassName}>
                     Event Name
                   </label>
                   <input
@@ -262,16 +259,14 @@ export function BookHallPage() {
                     value={eventName}
                     onChange={(e) => setEventName(e.target.value)}
                     placeholder="e.g., Annual Community Cultural Gathering"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className={inputClassName}
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label
-                    htmlFor="eventDescription"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
-                  >
-                    Event Description <span className="text-slate-400">(optional)</span>
+                  <label htmlFor="eventDescription" className={labelClassName}>
+                    Event Description{" "}
+                    <span className="normal-case tracking-normal text-[#9E998E]">(optional)</span>
                   </label>
                   <textarea
                     id="eventDescription"
@@ -280,21 +275,21 @@ export function BookHallPage() {
                     value={eventDescription}
                     onChange={(e) => setEventDescription(e.target.value)}
                     placeholder="Share setup needs, seating arrangement, or event details..."
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                    className={inputClassName}
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+              <div className="flex items-center justify-end border-t border-[#D9D2C5]/70 pt-5 dark:border-[#2E2F29]">
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#242522] px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#F3F0E9] transition-colors hover:bg-[#3A3B36] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#C5B08B] dark:text-[#151613] dark:hover:bg-[#D4C2A1]"
                 >
                   {submitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Submitting...</span>
+                      <span>Submitting</span>
                     </>
                   ) : (
                     <>
@@ -307,35 +302,81 @@ export function BookHallPage() {
             </form>
 
             {/* Availability Sidebar */}
-            <aside className="space-y-4">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="text-base font-bold text-slate-900">
+            <aside className="space-y-5">
+              {hallId ? (
+                <MonthlyAvailabilityCalendar
+                  hallId={hallId}
+                  selectedDate={bookingDate}
+                  onSelectDate={setBookingDate}
+                  dayAvailability={availability}
+                  selectedStartTime={startTime}
+                  selectedEndTime={endTime}
+                  onSelectTimeSlot={(slotStart, slotEnd) => {
+                    setStartTime(slotStart);
+                    setEndTime(slotEnd);
+                  }}
+                />
+              ) : null}
+
+              {selectedHall ? (
+                <div className="overflow-hidden rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                  <HallImage
+                    src={selectedHall.imageUrl}
+                    alt={`${selectedHall.name} venue`}
+                    className="h-44 w-full object-cover"
+                  />
+                  <div className="p-5">
+                    <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#A18B68] dark:text-[#C5B08B]">
+                      {selectedHall.hallType}
+                    </p>
+                    <p className="mt-1 font-serif text-xl text-[#242522] dark:text-[#F3F0E9]">
+                      {selectedHall.name}
+                    </p>
+                    <p className="mt-1 text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                      Up to {selectedHall.capacity} guests
+                      {selectedHall.hourlyRate !== null
+                        ? ` · ${selectedHall.hourlyRate.toLocaleString()} / hr`
+                        : ""}
+                    </p>
+                    {selectedHall.facilities.length > 0 ? (
+                      <p className="mt-2.5 text-xs text-[#5C5850] dark:text-[#B8B2A6]">
+                        {selectedHall.facilities.slice(0, 3).join(" · ")}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-5 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                <h2 className="font-serif text-xl font-normal text-[#242522] dark:text-[#F3F0E9]">
                   Day Availability
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {selectedHall?.name} • {formatDate(bookingDate)}
+                <p className="mt-0.5 text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                  {selectedHall?.name} · {formatDate(bookingDate)}
                 </p>
 
                 {loadingAvail ? (
-                  <p className="mt-4 text-xs text-slate-500">Checking slots...</p>
+                  <p className="mt-4 text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                    Checking slots...
+                  </p>
                 ) : availability && availability.unavailableSlots.length > 0 ? (
                   <ul className="mt-4 space-y-2">
                     {availability.unavailableSlots.map((slot, idx) => (
                       <li
                         key={`${slot.type}-${slot.startTime}-${idx}`}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+                        className="rounded-lg border border-[#D9D2C5]/80 bg-[#F3F0E9]/70 p-3 text-xs dark:border-[#2E2F29] dark:bg-[#151613]"
                       >
-                        <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                        <div className="flex items-center gap-1.5 font-medium text-[#242522] dark:text-[#F3F0E9]">
                           {slot.type === "maintenance" ? (
-                            <Wrench className="h-3.5 w-3.5 text-amber-600" />
+                            <Wrench className="h-3.5 w-3.5 text-[#A18B68] dark:text-[#C5B08B]" />
                           ) : (
-                            <Clock className="h-3.5 w-3.5 text-blue-600" />
+                            <Clock className="h-3.5 w-3.5 text-[#A18B68] dark:text-[#C5B08B]" />
                           )}
                           <span>
                             {formatTime(slot.startTime)} – {formatTime(slot.endTime)}
                           </span>
                         </div>
-                        <p className="mt-1 text-slate-600">
+                        <p className="mt-1 text-[#6E6A61] dark:text-[#9E998E]">
                           {slot.type === "maintenance"
                             ? `Maintenance: ${slot.reason}`
                             : "Reserved (Approved Booking)"}
@@ -344,20 +385,21 @@ export function BookHallPage() {
                     ))}
                   </ul>
                 ) : (
-                  <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                  <div className="mt-4 rounded-lg border border-[#3E6B52]/30 bg-[#3E6B52]/10 p-3 text-xs font-medium text-[#2D523D] dark:border-[#7BB694]/30 dark:bg-[#7BB694]/10 dark:text-[#A8D5BA]">
                     No approved bookings or maintenance blocks on this date.
                   </div>
                 )}
               </div>
 
-              <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-5 text-xs leading-relaxed text-blue-900">
-                <div className="mb-1.5 flex items-center gap-1.5 font-semibold">
-                  <Info className="h-4 w-4 text-blue-600" />
+              <div className="rounded-xl border border-[#A18B68]/30 bg-[#FAF8F4] p-5 text-xs leading-relaxed text-[#5C5850] dark:border-[#C5B08B]/25 dark:bg-[#1E1F1B] dark:text-[#B8B2A6]">
+                <div className="mb-1.5 flex items-center gap-1.5 font-medium text-[#242522] dark:text-[#F3F0E9]">
+                  <Info className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
                   <span>How booking approval works</span>
                 </div>
                 <p>
-                  New requests start as <strong>Pending</strong>. Pending requests do not
-                  reserve the hall until reviewed and approved by a facility administrator.
+                  New requests start as <strong className="font-medium">Pending</strong>. Pending
+                  requests do not reserve the hall until reviewed and approved by a facility
+                  administrator.
                 </p>
               </div>
             </aside>

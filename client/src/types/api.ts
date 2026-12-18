@@ -23,6 +23,10 @@ export interface Hall {
   location: string;
   capacity: number;
   description: string | null;
+  hallType: string;
+  facilities: string[];
+  imageUrl: string | null;
+  hourlyRate: number | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -86,4 +90,50 @@ export interface HallBlock {
 export interface ApiErrorPayload {
   error: string;
   details?: { path: string; message: string }[];
+}
+
+export type HallSortOption =
+  | "id"
+  | "name_asc"
+  | "name_desc"
+  | "capacity_asc"
+  | "capacity_desc"
+  | "price_asc"
+  | "price_desc";
+
+export interface HallsQueryFilters {
+  active?: boolean;
+  search?: string;
+  minCapacity?: number;
+  hallType?: string;
+  facilities?: string[];
+  sort?: HallSortOption;
+}
+
+export interface FavouritesResponse {
+  hallIds: number[];
+  halls: Hall[];
+}
+
+export type DayAvailabilityStatus =
+  | "available"
+  | "partially_occupied"
+  | "fully_booked"
+  | "maintenance";
+
+export interface MonthlyDayAvailability {
+  date: string;
+  status: DayAvailabilityStatus;
+  bookingCount: number;
+  maintenanceCount: number;
+  availableSlotCount: number;
+}
+
+export interface MonthAvailabilityResponse {
+  hallId: number;
+  hallName: string;
+  capacity: number;
+  isActive: boolean;
+  month: string;
+  days: MonthlyDayAvailability[];
 }

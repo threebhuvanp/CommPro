@@ -38,15 +38,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+        className="fixed bottom-5 right-5 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
       >
         {toasts.map((toast) => {
           const styles =
             toast.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              ? "border-[#3E6B52]/30 bg-[#FAF8F4] text-[#242522] dark:border-[#7BB694]/30 dark:bg-[#1E1F1B] dark:text-[#F3F0E9]"
               : toast.type === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-900"
-                : "border-blue-200 bg-blue-50 text-blue-900";
+                ? "border-[#8C3B3B]/35 bg-[#FAF8F4] text-[#6E2626] dark:border-[#D98282]/35 dark:bg-[#1E1F1B] dark:text-[#F2C6C6]"
+                : "border-[#D9D2C5] bg-[#FAF8F4] text-[#242522] dark:border-[#2E2F29] dark:bg-[#1E1F1B] dark:text-[#F3F0E9]";
+
+          const iconColor =
+            toast.type === "success"
+              ? "text-[#3E6B52] dark:text-[#7BB694]"
+              : toast.type === "error"
+                ? "text-[#8C3B3B] dark:text-[#E59898]"
+                : "text-[#A18B68] dark:text-[#C5B08B]";
 
           const Icon =
             toast.type === "success"
@@ -58,14 +65,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={toast.id}
-              className={`flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg ${styles}`}
+              className={`flex items-start gap-3 rounded-lg border px-4 py-3.5 shadow-lg ${styles}`}
             >
-              <Icon className="mt-0.5 h-5 w-5 shrink-0" />
-              <p className="flex-1 text-sm font-medium">{toast.message}</p>
+              <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} />
+              <p className="flex-1 text-sm font-normal">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="rounded-md p-0.5 opacity-70 hover:opacity-100"
+                className="rounded-md p-0.5 opacity-60 transition-opacity hover:opacity-100"
                 aria-label="Dismiss notification"
               >
                 <X className="h-4 w-4" />

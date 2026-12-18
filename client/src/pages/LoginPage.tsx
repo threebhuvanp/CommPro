@@ -1,6 +1,8 @@
-import { Building2, Loader2, Lock, Mail } from "lucide-react";
+import { ArrowLeft, Loader2, Lock, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { PageTransition } from "../components/MotionPrimitives";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { getApiErrorMessage } from "../lib/api";
@@ -38,23 +40,34 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-md">
+    <PageTransition className="flex min-h-screen flex-col justify-between bg-[#F3F0E9] px-5 py-8 text-[#242522] sm:px-8 dark:bg-[#151613] dark:text-[#F3F0E9]">
+      <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
+        <Link
+          to="/"
+          className="link-underline inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-[#5C5850] hover:text-[#242522] dark:text-[#B8B2A6] dark:hover:text-[#F3F0E9]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>HallBook</span>
+        </Link>
+        <ThemeToggle variant="compact" />
+      </div>
+
+      <div className="mx-auto my-10 w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md">
-            <Building2 className="h-6 w-6" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#A18B68] dark:text-[#C5B08B]">
+            Member &amp; Steward Access
+          </p>
+          <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight text-[#242522] dark:text-[#F3F0E9]">
             Sign in to HallBook
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-[#6E6A61] dark:text-[#9E998E]">
             Community Hall Booking &amp; Facility Management
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-7 shadow-xs sm:p-9 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
           {error ? (
-            <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+            <div className="mb-6 rounded-lg border border-[#8C3B3B]/30 bg-[#8C3B3B]/5 px-4 py-3 text-sm text-[#6E2626] dark:border-[#D98282]/30 dark:bg-[#D98282]/10 dark:text-[#F2C6C6]">
               {error}
             </div>
           ) : null}
@@ -63,12 +76,12 @@ export function LoginPage() {
             <div>
               <label
                 htmlFor="email"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-[#5C5850] dark:text-[#B8B2A6]"
               >
                 Email address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A18B68] dark:text-[#C5B08B]" />
                 <input
                   id="email"
                   type="email"
@@ -77,7 +90,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 py-2.5 pl-10 pr-3.5 text-sm text-[#242522] placeholder:text-[#9E998E] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9] dark:focus:border-[#C5B08B]"
                 />
               </div>
             </div>
@@ -85,12 +98,12 @@ export function LoginPage() {
             <div>
               <label
                 htmlFor="password"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-[#5C5850] dark:text-[#B8B2A6]"
               >
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A18B68] dark:text-[#C5B08B]" />
                 <input
                   id="password"
                   type="password"
@@ -99,7 +112,7 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 py-2.5 pl-10 pr-3.5 text-sm text-[#242522] placeholder:text-[#9E998E] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9] dark:focus:border-[#C5B08B]"
                 />
               </div>
             </div>
@@ -107,12 +120,12 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#242522] px-5 py-3 text-xs font-medium uppercase tracking-[0.18em] text-[#F3F0E9] transition-colors hover:bg-[#3A3B36] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#C5B08B] dark:text-[#151613] dark:hover:bg-[#D4C2A1]"
             >
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Signing in...</span>
+                  <span>Signing in</span>
                 </>
               ) : (
                 <span>Sign in</span>
@@ -120,17 +133,21 @@ export function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-slate-600">
+          <p className="mt-7 text-center text-sm text-[#6E6A61] dark:text-[#9E998E]">
             New community member?{" "}
             <Link
               to="/register"
-              className="font-semibold text-blue-600 hover:text-blue-700"
+              className="link-underline font-medium text-[#242522] dark:text-[#C5B08B]"
             >
               Create an account
             </Link>
           </p>
         </div>
       </div>
-    </div>
+
+      <div className="text-center text-xs text-[#6E6A61] dark:text-[#9E998E]">
+        HallBook — Architectural Community Venues
+      </div>
+    </PageTransition>
   );
 }

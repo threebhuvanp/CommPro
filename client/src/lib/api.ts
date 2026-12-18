@@ -5,8 +5,11 @@ import type {
   AvailabilityResponse,
   Booking,
   BookingStatus,
+  FavouritesResponse,
   Hall,
   HallBlock,
+  HallsQueryFilters,
+  MonthAvailabilityResponse,
   User,
 } from "../types/api";
 
@@ -69,10 +72,44 @@ export const authApi = {
 };
 
 export const hallsApi = {
-  async list(active?: boolean): Promise<Hall[]> {
-    const params = active === undefined ? undefined : { active: String(active) };
-    const { data } = await apiClient.get<{ halls: Hall[] }>("/api/halls", { params });
+  async list(filters?: boolean | HallsQueryFilters): Promise<Hall[]> {
+    const opts: HallsQueryFilters =
+      typeof filters === "boolean" ? { active: filters } : (filters ?? {});
+
+    const params: Record<string, string> = {};
+    if (opts.active !== undefined) params.active = String(opts.active);
+    if (opts.search && opts.search.trim().length > 0) params.search = opts.search.trim();
+    if (opts.minCapacity && opts.minCapacity > 0) params.minCapacity = String(opts.minCapacity);
+    if (opts.hallType && opts.hallType.trim().length > 0) params.hallType = opts.hallType.trim();
+    if (opts.facilities && opts.facilities.length > 0) {
+      params.facilities = opts.facilities.join(",");
+    }
+    if (opts.sort && opts.sort !== "id") params.sort = opts.sort;
+
+    const { data } = await apiClient.get<{ halls: Hall[] }>("/api/halls", {
+      params: Object.keys(params).length > 0 ? params : undefined,
+    });
     return data.halls;
+  },
+  async getById(id: number): Promise<Hall> {
+    const { data } = await apiClient.get<{ hall: Hall }>(`/api/halls/${id}`);
+    return data.hall;
+  },
+  async listFavourites(): Promise<FavouritesResponse> {
+    const { data } = await apiClient.get<FavouritesResponse>("/api/halls/favourites");
+    return data;
+  },
+  async addFavourite(hallId: number): Promise<{ hallId: number; isFavourite: boolean }> {
+    const { data } = await apiClient.post<{ hallId: number; isFavourite: boolean }>(
+      `/api/halls/${hallId}/favourite`,
+    );
+    return data;
+  },
+  async removeFavourite(hallId: number): Promise<{ hallId: number; isFavourite: boolean }> {
+    const { data } = await apiClient.delete<{ hallId: number; isFavourite: boolean }>(
+      `/api/halls/${hallId}/favourite`,
+    );
+    return data;
   },
 };
 
@@ -105,6 +142,15 @@ export const bookingsApi = {
     );
     return data;
   },
+  async monthAvailability(hallId: number, month: string): Promise<MonthAvailabilityResponse> {
+    const { data } = await apiClient.get<MonthAvailabilityResponse>(
+      "/api/bookings/availability/month",
+      {
+        params: { hall_id: hallId, month },
+      },
+    );
+    return data;
+  },
 };
 
 export const adminApi = {
@@ -127,6 +173,16 @@ export const adminApi = {
       payload,
     );
     return data.booking;
+  },
+  async deleteBooking(id: number): Promise<void> {
+    await apiClient.delete(`/api/admin/bookings/${id}`);
+  },
+  async resetBookings(): Promise<{ deletedCount: number }> {
+    const { data } = await apiClient.post<{ deletedCount: number }>(
+      "/api/admin/bookings/reset",
+      { confirmation: "RESET BOOKINGS" },
+    );
+    return data;
   },
   async listBlocks(filters?: { hall_id?: number; date?: string }): Promise<HallBlock[]> {
     const { data } = await apiClient.get<{ blocks: HallBlock[] }>("/api/admin/blocks", {
