@@ -1,4 +1,5 @@
 import { Monitor, Moon, Sun } from "lucide-react";
+import { motion } from "motion/react";
 import { useTheme, type ThemePreference } from "../context/ThemeContext";
 
 const OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
@@ -43,10 +44,12 @@ export function ThemeToggle({
         const Icon = opt.icon;
         const active = theme === opt.value;
         return (
-          <button
+          <motion.button
             key={opt.value}
             type="button"
             onClick={() => setTheme(opt.value)}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 420, damping: 26 }}
             aria-pressed={active}
             className={`flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
               active
@@ -56,7 +59,7 @@ export function ThemeToggle({
           >
             <Icon className="h-3.5 w-3.5" />
             <span>{opt.label}</span>
-          </button>
+          </motion.button>
         );
       })}
     </div>

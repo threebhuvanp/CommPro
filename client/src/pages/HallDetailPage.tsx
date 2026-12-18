@@ -11,11 +11,13 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { HallImage } from "../components/HallImage";
 import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
 import { MonthlyAvailabilityCalendar } from "../components/MonthlyAvailabilityCalendar";
 import { ImageReveal, Reveal } from "../components/MotionPrimitives";
 import { VenueLightbox } from "../components/VenueLightbox";
+import { MagneticLink } from "../components/VenueInteractions";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { bookingsApi, getApiErrorMessage, hallsApi } from "../lib/api";
@@ -30,6 +32,7 @@ const ARCHITECTURAL_GALLERY_FALLBACKS = [
 ];
 
 export function HallDetailPage() {
+  const reducedMotion = useReducedMotion();
   const { id } = useParams();
   const hallId = Number(id);
   const { user } = useAuth();
@@ -213,11 +216,24 @@ export function HallDetailPage() {
           className="group relative cursor-pointer"
         >
           <ImageReveal className="aspect-[16/9] max-h-[540px] w-full rounded-xl bg-[#EAE4D8] dark:bg-[#1E1F1B]">
-            <HallImage
-              src={activeImage ?? hall.imageUrl}
-              alt={`${hall.name} architectural view`}
-              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-            />
+            <div className="relative h-full w-full overflow-hidden">
+              <AnimatePresence initial={false} mode="sync">
+                <motion.div
+                  key={activeImage ?? hall.imageUrl}
+                  initial={{ opacity: 0, scale: reducedMotion ? 1 : 1.015 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0"
+                >
+                  <HallImage
+                    src={activeImage ?? hall.imageUrl}
+                    alt={`${hall.name} architectural view`}
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+                  />
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </ImageReveal>
           <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-[#F3F0E9]/35 bg-[#151613]/65 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#F3F0E9] backdrop-blur-xs transition-opacity group-hover:bg-[#151613]/85">
             <Expand className="h-3 w-3" />
@@ -416,17 +432,17 @@ export function HallDetailPage() {
             </div>
 
             {user?.role === "member" && hall.isActive ? (
-              <Link
+              <MagneticLink
                 to={`/book?hallId=${hall.id}&date=${selectedDate}${
                   selectedSlot
                     ? `&startTime=${selectedSlot.startTime}&endTime=${selectedSlot.endTime}`
                     : ""
                 }`}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#242522] px-6 py-3.5 text-xs font-medium uppercase tracking-[0.16em] text-[#F3F0E9] transition-colors hover:bg-[#3A3B36] dark:bg-[#C5B08B] dark:text-[#151613] dark:hover:bg-[#D4C2A1]"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#242522] px-6 py-3.5 text-xs font-medium uppercase tracking-[0.16em] text-[#F3F0E9] transition-colors hover:bg-[#3A3B36] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A18B68] dark:bg-[#C5B08B] dark:text-[#151613] dark:hover:bg-[#D4C2A1]"
               >
                 <CalendarPlus className="h-4 w-4" />
                 <span>Reserve This Venue</span>
-              </Link>
+              </MagneticLink>
             ) : !hall.isActive ? (
               <p className="text-center text-xs text-[#6E6A61] dark:text-[#9E998E]">
                 This venue is currently inactive and not accepting new reservations.

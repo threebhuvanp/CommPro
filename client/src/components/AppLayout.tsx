@@ -11,10 +11,10 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { PageTransition } from "./MotionPrimitives";
+import { NotificationMenu } from "./NotificationMenu";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface NavItem {
@@ -28,7 +28,6 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const memberNav: NavItem[] = [
@@ -154,16 +153,17 @@ export function AppLayout() {
 
       {/* Main Area */}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#D9D2C5] bg-[#FAF8F4]/95 px-4 backdrop-blur-xs sm:px-6 lg:hidden dark:border-[#2E2F29] dark:bg-[#191A17]/95">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#D9D2C5] bg-[#FAF8F4]/95 px-4 backdrop-blur-xs sm:px-6 dark:border-[#2E2F29] dark:bg-[#191A17]/95">
           <Link to="/" className="font-serif text-xl font-medium tracking-tight text-[#242522] dark:text-[#F3F0E9]">
             HallBook
           </Link>
           <div className="flex items-center gap-2.5">
+            <NotificationMenu />
             <ThemeToggle variant="compact" />
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg border border-[#D9D2C5] p-2 text-[#242522] hover:bg-[#EAE4D8] dark:border-[#2E2F29] dark:text-[#F3F0E9] dark:hover:bg-[#262722]"
+              className="rounded-lg border border-[#D9D2C5] p-2 text-[#242522] hover:bg-[#EAE4D8] lg:hidden dark:border-[#2E2F29] dark:text-[#F3F0E9] dark:hover:bg-[#262722]"
               aria-label="Open navigation menu"
             >
               <Menu className="h-4 w-4" />
@@ -172,18 +172,15 @@ export function AppLayout() {
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-9">
-          <div className="mb-6 hidden items-center justify-between border-b border-[#D9D2C5]/70 pb-4 lg:flex dark:border-[#2E2F29]">
+          <div className="mb-4 hidden justify-end lg:flex">
             <Link
               to="/"
               className="link-underline text-xs font-medium uppercase tracking-[0.18em] text-[#6E6A61] hover:text-[#242522] dark:text-[#9E998E] dark:hover:text-[#F3F0E9]"
             >
               Return to Editorial Home
             </Link>
-            <ThemeToggle variant="compact" />
           </div>
-          <PageTransition key={location.pathname}>
-            <Outlet />
-          </PageTransition>
+          <Outlet />
         </main>
       </div>
     </div>

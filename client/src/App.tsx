@@ -1,20 +1,23 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
 import { EditorialCursor } from "./components/EditorialCursor";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
-import { AdminBlocksPage } from "./pages/AdminBlocksPage";
-import { AdminBookingsPage } from "./pages/AdminBookingsPage";
-import { AdminDashboardPage } from "./pages/AdminDashboardPage";
-import { BookHallPage } from "./pages/BookHallPage";
-import { HallDetailPage } from "./pages/HallDetailPage";
-import { HallsPage } from "./pages/HallsPage";
-import { LandingPage } from "./pages/LandingPage";
-import { LoginPage } from "./pages/LoginPage";
-import { MemberDashboardPage } from "./pages/MemberDashboardPage";
-import { MyBookingsPage } from "./pages/MyBookingsPage";
-import { RegisterPage } from "./pages/RegisterPage";
+
+const AdminBlocksPage = lazy(() => import("./pages/AdminBlocksPage").then((m) => ({ default: m.AdminBlocksPage })));
+const AdminBookingsPage = lazy(() => import("./pages/AdminBookingsPage").then((m) => ({ default: m.AdminBookingsPage })));
+const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })));
+const BookHallPage = lazy(() => import("./pages/BookHallPage").then((m) => ({ default: m.BookHallPage })));
+const HallDetailPage = lazy(() => import("./pages/HallDetailPage").then((m) => ({ default: m.HallDetailPage })));
+const HallsPage = lazy(() => import("./pages/HallsPage").then((m) => ({ default: m.HallsPage })));
+const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
+const LoginPage = lazy(() => import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })));
+const MemberDashboardPage = lazy(() => import("./pages/MemberDashboardPage").then((m) => ({ default: m.MemberDashboardPage })));
+const MyBookingsPage = lazy(() => import("./pages/MyBookingsPage").then((m) => ({ default: m.MyBookingsPage })));
+const RegisterPage = lazy(() => import("./pages/RegisterPage").then((m) => ({ default: m.RegisterPage })));
 
 export default function App() {
   return (
@@ -22,7 +25,30 @@ export default function App() {
       <EditorialCursor />
       <ToastProvider>
         <AuthProvider>
-          <Routes>
+          <AnimatedRoutes />
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  );
+}
+
+function AnimatedRoutes() {
+  const location = useLocation();
+  const reducedMotion = useReducedMotion();
+
+  return (
+    <div className="grid min-w-0 [&>*]:col-start-1 [&>*]:row-start-1">
+    <AnimatePresence initial={false} mode="sync">
+      <motion.div
+        key={location.pathname}
+        initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: reducedMotion ? 0 : -3, pointerEvents: "none" }}
+        transition={{ duration: reducedMotion ? 0 : 0.17, ease: [0.22, 1, 0.36, 1] }}
+        className="min-w-0"
+      >
+        <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
+          <Routes location={location}>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
@@ -55,8 +81,9 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </AuthProvider>
-      </ToastProvider>
-    </BrowserRouter>
+        </Suspense>
+      </motion.div>
+    </AnimatePresence>
+    </div>
   );
 }

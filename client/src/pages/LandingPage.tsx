@@ -1,17 +1,14 @@
 import { ArrowRight, ArrowUp, MapPin, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { HallImage } from "../components/HallImage";
 import { LoadingSpinner } from "../components/LoadingState";
 import {
   EntranceReveal,
-  ImageReveal,
   PageTransition,
-  ParallaxHero,
-  Reveal,
-  useHeroScrollProgress,
   usePrefersReducedMotion,
 } from "../components/MotionPrimitives";
+import { gsap, ScrollTrigger, useScopedGsap } from "../motion/gsap";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
 import { hallsApi } from "../lib/api";
@@ -23,14 +20,24 @@ export function LandingPage() {
   const [loading, setLoading] = useState(true);
   const [navScrolled, setNavScrolled] = useState(false);
   const [showFloatingBar, setShowFloatingBar] = useState(false);
-
-  const heroScrollProgress = useHeroScrollProgress();
+  const landingRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
+    let previousNavScrolled = false;
+    let previousFloatingBar = false;
     const onScroll = () => {
-      setNavScrolled(window.scrollY > 48);
-      setShowFloatingBar(window.scrollY > window.innerHeight * 0.85);
+      const nextNavScrolled = window.scrollY > 48;
+      const nextFloatingBar = window.scrollY > window.innerHeight * 0.85;
+
+      if (nextNavScrolled !== previousNavScrolled) {
+        previousNavScrolled = nextNavScrolled;
+        setNavScrolled(nextNavScrolled);
+      }
+      if (nextFloatingBar !== previousFloatingBar) {
+        previousFloatingBar = nextFloatingBar;
+        setShowFloatingBar(nextFloatingBar);
+      }
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -57,10 +64,229 @@ export function LandingPage() {
 
   const showcaseHalls = useMemo(() => halls.slice(0, 6), [halls]);
 
+  useScopedGsap(landingRef, (scope) => {
+    const hero = scope.querySelector<HTMLElement>("[data-hero]");
+    const heroMask = scope.querySelector<HTMLElement>("[data-hero-mask]");
+    const heroImage = scope.querySelector<HTMLImageElement>("[data-hero-image]");
+    const heroParallax = scope.querySelector<HTMLElement>("[data-hero-parallax]");
+
+    if (hero && heroMask && heroImage) {
+      const heroTimeline = gsap.timeline({
+        defaults: { ease: "power3.out" },
+      });
+
+      heroTimeline
+        .fromTo(
+          heroMask,
+          { clipPath: "inset(100% 0% 0% 0%)" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 1.25 },
+        )
+        .fromTo(
+          heroImage,
+          { scale: 1.09 },
+          { scale: 1.015, duration: 1.65 },
+          "<",
+        )
+        .fromTo(
+          scope.querySelector("[data-hero-kicker]"),
+          { y: 14, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.65 },
+          "-=0.65",
+        )
+        .fromTo(
+          scope.querySelectorAll("[data-hero-word]"),
+          { yPercent: 115, autoAlpha: 0 },
+          {
+            yPercent: 0,
+            autoAlpha: 1,
+            duration: 0.85,
+            stagger: 0.075,
+          },
+          "-=0.35",
+        )
+        .fromTo(
+          scope.querySelector("[data-hero-support]"),
+          { y: 16, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.7 },
+          "-=0.35",
+        )
+        .fromTo(
+          scope.querySelectorAll("[data-hero-action]"),
+          { y: 14, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.12 },
+          "-=0.3",
+        );
+
+      if (heroParallax) {
+        gsap.to(heroParallax, {
+          yPercent: -4,
+          ease: "none",
+          scrollTrigger: {
+            trigger: hero,
+            start: "top top",
+            end: "bottom top",
+            scrub: 0.7,
+          },
+        });
+      }
+
+      const heroNavTrigger = ScrollTrigger.create({
+        trigger: hero,
+        start: "top top-=48",
+        end: "bottom top",
+        onEnter: () => setNavScrolled(true),
+        onLeaveBack: () => setNavScrolled(false),
+      });
+      const floatingBarTrigger = ScrollTrigger.create({
+        trigger: scope,
+        start: () => `${window.innerHeight * 0.85} top`,
+        end: "max",
+        onEnter: () => setShowFloatingBar(true),
+        onLeaveBack: () => setShowFloatingBar(false),
+      });
+
+      // Refresh after fonts and the hero asset settle so downstream triggers
+      // use the final document geometry without React scroll-state updates.
+      let active = true;
+      const refreshIfActive = () => {
+        if (active) ScrollTrigger.refresh();
+      };
+      document.fonts?.ready.then(refreshIfActive);
+      if (heroImage.complete) {
+        refreshIfActive();
+      } else {
+        heroImage.addEventListener("load", refreshIfActive);
+      }
+
+      return () => {
+        active = false;
+        heroImage.removeEventListener("load", refreshIfActive);
+        heroNavTrigger.kill();
+        floatingBarTrigger.kill();
+      };
+    }
+  }, []);
+
+  useScopedGsap(
+    landingRef,
+    (scope) => {
+      const contentSections = scope.querySelectorAll<HTMLElement>("[data-scroll-content]");
+      contentSections.forEach((section) => {
+        const items = section.querySelectorAll<HTMLElement>("[data-reveal-item]");
+        if (items.length === 0) return;
+
+        gsap.fromTo(
+          items,
+          { y: 22, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.8,
+            stagger: 0.12,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: section,
+              start: "top 82%",
+              once: true,
+            },
+          },
+        );
+      });
+
+      const imageMasks = scope.querySelectorAll<HTMLElement>("[data-image-mask]");
+      imageMasks.forEach((mask) => {
+        if (mask.closest("[data-venue-card]")) return;
+        const image = mask.querySelector<HTMLElement>("[data-image-motion]");
+
+        gsap.fromTo(
+          mask,
+          { clipPath: "inset(0% 0% 100% 0%)" },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            duration: 1.1,
+            ease: "power3.inOut",
+            scrollTrigger: {
+              trigger: mask,
+              start: "top 84%",
+              once: true,
+            },
+          },
+        );
+
+        if (image?.hasAttribute("data-image-parallax")) {
+          gsap.set(image, { scale: 1.06 });
+          gsap.to(image, {
+            yPercent: -4,
+            ease: "none",
+            scrollTrigger: {
+              trigger: mask,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.65,
+            },
+          });
+        }
+      });
+
+      // Async catalogue results change the page geometry above the story rows.
+      // Refresh once after React commits them; image aspect-ratio boxes reserve space.
+      ScrollTrigger.refresh();
+    },
+    [],
+  );
+
+  useScopedGsap(
+    landingRef,
+    (scope) => {
+      const cards = scope.querySelectorAll<HTMLElement>("[data-venue-card]");
+      cards.forEach((card, index) => {
+        const mask = card.querySelector<HTMLElement>("[data-image-mask]");
+        if (mask) {
+          gsap.fromTo(
+            mask,
+            { clipPath: "inset(0% 0% 100% 0%)" },
+            {
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 1.1,
+              delay: Math.min(index * 0.06, 0.24),
+              ease: "power3.inOut",
+              scrollTrigger: {
+                trigger: card,
+                start: "top 84%",
+                once: true,
+              },
+            },
+          );
+        }
+
+        gsap.fromTo(
+          card,
+          { y: 24, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.8,
+            delay: Math.min(index * 0.06, 0.24),
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: card,
+              start: "top 84%",
+              once: true,
+            },
+          },
+        );
+      });
+
+      ScrollTrigger.refresh();
+    },
+    [showcaseHalls],
+  );
+
   const portalPath = user ? (user.role === "admin" ? "/admin" : "/dashboard") : "/login";
 
   return (
     <PageTransition className="min-h-screen bg-[#F3F0E9] text-[#242522] dark:bg-[#151613] dark:text-[#F3F0E9]">
+      <div ref={landingRef}>
       {/* Minimal Transparent Navigation over Hero, transitioning on scroll */}
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-colors duration-500 ${
@@ -117,51 +343,45 @@ export function LandingPage() {
       </header>
 
       {/* 1. Full-Screen Cinematic Hero (100svh) */}
-      <section className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden bg-[#151613]">
+      <section data-hero className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden bg-[#151613]">
         <div className="absolute inset-0 overflow-hidden">
-          <ParallaxHero className="h-full w-full">
-            <img
-              src="/images/halls/grand-celebration-hall.jpg"
-              alt="Architectural interior of the Grand Celebration Hall"
-              className="h-full w-full object-cover"
-            />
-          </ParallaxHero>
+          <div data-hero-mask className="h-full w-full">
+            <div data-hero-parallax className="h-full w-full">
+              <img
+                data-hero-image
+                src="/images/halls/grand-celebration-hall.jpg"
+                alt="Architectural interior of the Grand Celebration Hall"
+                fetchPriority="high"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
           <div className="absolute inset-0 bg-[#151613]/45" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#151613]/85 via-[#151613]/25 to-[#151613]/50" />
         </div>
 
-        <div
-          style={
-            reducedMotion
-              ? undefined
-              : {
-                  transform: `translate3d(0, ${-heroScrollProgress * 28}px, 0)`,
-                  opacity: Math.max(1 - heroScrollProgress * 1.15, 0.1),
-                }
-          }
-          className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-20 pt-32 sm:px-8 sm:pb-24 lg:px-12"
-        >
-          <EntranceReveal delayMs={120}>
-            <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[#D9C7A3]">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-20 pt-32 sm:px-8 sm:pb-24 lg:px-12">
+            <p data-hero-kicker className="text-[11px] font-medium uppercase tracking-[0.28em] text-[#D9C7A3]">
               HallBook Architectural Venues
             </p>
-          </EntranceReveal>
 
-          <EntranceReveal delayMs={240}>
-            <h1 className="mt-4 max-w-4xl font-serif text-5xl leading-[1.02] font-normal tracking-tight text-[#F3F0E9] sm:text-6xl lg:text-7xl">
-              Every occasion deserves a beautiful setting.
+            <h1 aria-label="Every occasion deserves a beautiful setting." className="mt-4 max-w-4xl font-serif text-5xl leading-[1.02] font-normal tracking-tight text-[#F3F0E9] sm:text-6xl lg:text-7xl">
+              <span aria-hidden="true">
+                {["Every", "occasion", "deserves", "a", "beautiful", "setting."].map((word) => (
+                  <span key={word} className="mr-[0.22em] inline-block overflow-hidden align-bottom pb-[0.04em]">
+                    <span data-hero-word className="inline-block">{word}</span>
+                  </span>
+                ))}
+              </span>
             </h1>
-          </EntranceReveal>
 
-          <EntranceReveal delayMs={380}>
-            <p className="mt-5 max-w-xl text-sm leading-relaxed font-light text-[#E6E0D4] sm:text-base">
+            <p data-hero-support className="mt-5 max-w-xl text-sm leading-relaxed font-light text-[#E6E0D4] sm:text-base">
               Discover exceptional spaces for life&apos;s most meaningful gatherings.
             </p>
-          </EntranceReveal>
 
-          <EntranceReveal delayMs={500}>
             <div className="mt-9 flex flex-wrap items-center gap-4 sm:gap-6">
               <Link
+                data-hero-action
                 to="/halls"
                 className="inline-flex items-center gap-3 rounded-full bg-[#F3F0E9] px-7 py-3.5 text-xs font-medium uppercase tracking-[0.18em] text-[#242522] transition-colors hover:bg-[#FAF8F4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3F0E9]"
               >
@@ -169,13 +389,13 @@ export function LandingPage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <a
+                data-hero-action
                 href="#brand-intro"
                 className="inline-flex items-center gap-2 rounded-full border border-[#F3F0E9]/40 px-6 py-3.5 text-xs font-medium uppercase tracking-[0.18em] text-[#F3F0E9] transition-colors hover:border-[#F3F0E9] hover:bg-[#F3F0E9]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3F0E9]"
               >
                 <span>Discover HallBook</span>
               </a>
             </div>
-          </EntranceReveal>
         </div>
 
         {/* Refined Animated Scroll Indicator */}
@@ -188,7 +408,7 @@ export function LandingPage() {
             Scroll
           </span>
           <span className="relative h-8 w-px overflow-hidden bg-[#F3F0E9]/25">
-            <span className="animate-scroll-hairline absolute inset-x-0 top-0 h-full w-full bg-[#D9C7A3]" />
+            <span className="absolute inset-x-0 top-0 h-full w-px bg-[#D9C7A3]" />
           </span>
         </a>
       </section>
@@ -199,20 +419,20 @@ export function LandingPage() {
         className="border-b border-[#D9D2C5] bg-[#F3F0E9] py-24 sm:py-32 dark:border-[#2E2F29] dark:bg-[#151613]"
       >
         <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
-          <Reveal>
-            <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#A18B68] dark:text-[#C5B08B]">
+          <div data-scroll-content>
+            <p data-reveal-item className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#A18B68] dark:text-[#C5B08B]">
               The Philosophy
             </p>
-            <h2 className="mt-4 font-serif text-4xl leading-[1.08] font-normal tracking-tight text-[#242522] sm:text-5xl lg:text-6xl dark:text-[#F3F0E9]">
+            <h2 data-reveal-item className="mt-4 font-serif text-4xl leading-[1.08] font-normal tracking-tight text-[#242522] sm:text-5xl lg:text-6xl dark:text-[#F3F0E9]">
               Spaces that bring people together.
             </h2>
-            <div className="mx-auto my-8 h-px w-16 bg-[#A18B68]/60 dark:bg-[#C5B08B]/50" />
-            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#5C5850] sm:text-base dark:text-[#B8B2A6]">
+            <div data-reveal-item className="mx-auto my-8 h-px w-16 bg-[#A18B68]/60 dark:bg-[#C5B08B]/50" />
+            <p data-reveal-item className="mx-auto max-w-2xl text-sm leading-relaxed text-[#5C5850] sm:text-base dark:text-[#B8B2A6]">
               Designed with architectural restraint and quiet hospitality, each HallBook
               venue balances acoustic clarity, natural proportion, and effortless
               scheduling — so every milestone, symposium, and celebration unfolds with ease.
             </p>
-          </Reveal>
+          </div>
         </div>
       </section>
 
@@ -221,9 +441,9 @@ export function LandingPage() {
         id="showcase"
         className="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32 lg:px-12"
       >
-        <Reveal>
+        <div data-scroll-content>
           <div className="flex flex-col justify-between gap-6 border-b border-[#D9D2C5] pb-10 md:flex-row md:items-end dark:border-[#2E2F29]">
-            <div>
+            <div data-reveal-item>
               <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#A18B68] dark:text-[#C5B08B]">
                 Curated Portfolio
               </p>
@@ -231,12 +451,12 @@ export function LandingPage() {
                 Architectural Venues
               </h2>
             </div>
-            <p className="max-w-md text-sm leading-relaxed text-[#5C5850] dark:text-[#A39E93]">
+            <p data-reveal-item className="max-w-md text-sm leading-relaxed text-[#5C5850] dark:text-[#A39E93]">
               Live availability, transparent capacities, and tailored amenities across our
               collection of halls, auditoriums, and open-air gardens.
             </p>
           </div>
-        </Reveal>
+        </div>
 
         {loading ? (
           <LoadingSpinner label="Curating venues..." />
@@ -254,6 +474,7 @@ export function LandingPage() {
               return (
                 <article
                   key={hall.id}
+                  data-venue-card
                   className="group grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
                 >
                   <div className={reverse ? "lg:order-2 lg:col-span-7" : "lg:col-span-7"}>
@@ -262,20 +483,17 @@ export function LandingPage() {
                       data-cursor="EXPLORE"
                       className="block"
                     >
-                      <ImageReveal className="aspect-[16/10] w-full rounded-xl bg-[#EAE4D8] dark:bg-[#1E1F1B]">
+                      <div data-image-mask className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#EAE4D8] dark:bg-[#1E1F1B]">
                         <HallImage
                           src={hall.imageUrl}
                           alt={`${hall.name} architectural view`}
                           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                         />
-                      </ImageReveal>
+                      </div>
                     </Link>
                   </div>
 
-                  <Reveal
-                    delayMs={120}
-                    className={reverse ? "lg:order-1 lg:col-span-5" : "lg:col-span-5"}
-                  >
+                  <div data-venue-copy className={reverse ? "lg:order-1 lg:col-span-5" : "lg:col-span-5"}>
                     <div className="flex items-center justify-between gap-4">
                       <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#A18B68] dark:text-[#C5B08B]">
                         {String(idx + 1).padStart(2, "0")} · {hall.hallType}
@@ -330,7 +548,7 @@ export function LandingPage() {
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
-                  </Reveal>
+                  </div>
                 </article>
               );
             })}
@@ -343,19 +561,19 @@ export function LandingPage() {
         <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16 lg:px-12">
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-28">
-              <Reveal>
-                <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#A18B68] dark:text-[#C5B08B]">
+              <div data-scroll-content>
+                <p data-reveal-item className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#A18B68] dark:text-[#C5B08B]">
                   Architectural Craft
                 </p>
-                <h2 className="mt-3 font-serif text-4xl leading-[1.08] font-normal tracking-tight text-[#242522] sm:text-5xl dark:text-[#F3F0E9]">
+                <h2 data-reveal-item className="mt-3 font-serif text-4xl leading-[1.08] font-normal tracking-tight text-[#242522] sm:text-5xl dark:text-[#F3F0E9]">
                   Every detail, considered for presence.
                 </h2>
-                <p className="mt-5 text-sm leading-relaxed text-[#5C5850] dark:text-[#B8B2A6]">
+                <p data-reveal-item className="mt-5 text-sm leading-relaxed text-[#5C5850] dark:text-[#B8B2A6]">
                   From daylight-balanced timber halls to tiered open-air stonework, our
                   venues are curated to elevate lectures, performances, and community
                   milestones.
                 </p>
-              </Reveal>
+              </div>
             </div>
           </div>
 
@@ -379,30 +597,30 @@ export function LandingPage() {
                 copy: "Real-time monthly availability calendars, maintenance blocks, and administrator review protect every confirmed reservation.",
                 image: "/images/halls/cultural-auditorium.jpg",
               },
-            ].map((chapter, idx) => (
-              <Reveal key={chapter.index} delayMs={idx * 70}>
-                <div className="grid items-center gap-6 rounded-xl border border-[#D9D2C5]/80 bg-[#FAF8F4] p-5 sm:grid-cols-12 sm:p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
-                  <ImageReveal className="aspect-[4/3] w-full rounded-lg sm:col-span-5">
+            ].map((chapter) => (
+              <article key={chapter.index} className="grid items-center gap-6 rounded-xl border border-[#D9D2C5]/80 bg-[#FAF8F4] p-5 sm:grid-cols-12 sm:p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                  <div data-image-mask className="aspect-[4/3] w-full overflow-hidden rounded-lg sm:col-span-5">
                     <img
                       src={chapter.image}
                       alt={chapter.title}
+                      data-image-motion
+                      data-image-parallax
                       loading="lazy"
                       className="h-full w-full object-cover"
                     />
-                  </ImageReveal>
-                  <div className="sm:col-span-7">
-                    <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#A18B68] dark:text-[#C5B08B]">
+                  </div>
+                  <div data-scroll-content className="sm:col-span-7">
+                    <span data-reveal-item className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#A18B68] dark:text-[#C5B08B]">
                       {chapter.index}
                     </span>
-                    <h3 className="mt-1.5 font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+                    <h3 data-reveal-item className="mt-1.5 font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
                       {chapter.title}
                     </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#5C5850] dark:text-[#B8B2A6]">
+                    <p data-reveal-item className="mt-2.5 text-sm leading-relaxed text-[#5C5850] dark:text-[#B8B2A6]">
                       {chapter.copy}
                     </p>
                   </div>
-                </div>
-              </Reveal>
+              </article>
             ))}
           </div>
         </div>
@@ -411,18 +629,18 @@ export function LandingPage() {
       {/* 6. Final Booking Invitation */}
       <section className="border-y border-[#D9D2C5] bg-[#FAF8F4] py-24 sm:py-32 dark:border-[#2E2F29] dark:bg-[#191A17]">
         <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
-          <Reveal>
-            <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#A18B68] dark:text-[#C5B08B]">
+          <div data-scroll-content>
+            <p data-reveal-item className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#A18B68] dark:text-[#C5B08B]">
               Begin Your Reservation
             </p>
-            <h2 className="mt-4 font-serif text-4xl leading-[1.08] font-normal tracking-tight text-[#242522] sm:text-5xl lg:text-6xl dark:text-[#F3F0E9]">
+            <h2 data-reveal-item className="mt-4 font-serif text-4xl leading-[1.08] font-normal tracking-tight text-[#242522] sm:text-5xl lg:text-6xl dark:text-[#F3F0E9]">
               Find the perfect space for your next occasion.
             </h2>
-            <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-[#5C5850] dark:text-[#A39E93]">
+            <p data-reveal-item className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-[#5C5850] dark:text-[#A39E93]">
               Inspect real-time date availability, compare architectural specifications, and
               submit your booking request in moments.
             </p>
-            <div className="mt-10">
+            <div data-reveal-item className="mt-10">
               <Link
                 to="/halls"
                 className="inline-flex items-center gap-3 rounded-full bg-[#242522] px-8 py-4 text-xs font-medium uppercase tracking-[0.18em] text-[#F3F0E9] transition-colors hover:bg-[#3A3B36] dark:bg-[#C5B08B] dark:text-[#151613] dark:hover:bg-[#D4C2A1]"
@@ -431,7 +649,7 @@ export function LandingPage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-          </Reveal>
+          </div>
         </div>
       </section>
 
@@ -488,6 +706,7 @@ export function LandingPage() {
         >
           <ArrowUp className="h-3.5 w-3.5" />
         </button>
+      </div>
       </div>
     </PageTransition>
   );

@@ -1,6 +1,7 @@
 import { CalendarPlus, CheckCircle2, Clock, Info, Loader2, Users, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 import { HallImage } from "../components/HallImage";
 import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
 import { MonthlyAvailabilityCalendar } from "../components/MonthlyAvailabilityCalendar";
@@ -11,6 +12,7 @@ import { formatDate, formatTime, getTodayInputDate } from "../lib/format";
 import type { AvailabilityResponse, Booking, Hall } from "../types/api";
 
 export function BookHallPage() {
+  const reducedMotion = useReducedMotion();
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
 
@@ -125,7 +127,7 @@ export function BookHallPage() {
   };
 
   const inputClassName =
-    "w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3.5 py-2.5 text-sm text-[#242522] placeholder:text-[#9E998E] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9] dark:focus:border-[#C5B08B]";
+    "w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3.5 py-2.5 text-sm text-[#242522] placeholder:text-[#9E998E] transition-[border-color,box-shadow] duration-200 focus:border-[#A18B68] focus:outline-none focus:ring-2 focus:ring-[#A18B68]/15 dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9] dark:focus:border-[#C5B08B]";
 
   const labelClassName =
     "mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-[#5C5850] dark:text-[#B8B2A6]";
@@ -149,10 +151,20 @@ export function BookHallPage() {
 
       {!loadingHalls && !hallsError ? (
         confirmedBooking ? (
-          <div className="mx-auto max-w-2xl rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-8 text-center sm:p-10 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#3E6B52]/30 bg-[#3E6B52]/10 text-[#2D523D] dark:border-[#7BB694]/30 dark:text-[#A8D5BA]">
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: reducedMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-2xl rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-8 text-center sm:p-10 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+          >
+            <motion.div
+              initial={reducedMotion ? false : { scale: 0.75, rotate: -8 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ delay: reducedMotion ? 0 : 0.06, type: "spring", stiffness: 260, damping: 18 }}
+              className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#3E6B52]/30 bg-[#3E6B52]/10 text-[#2D523D] dark:border-[#7BB694]/30 dark:text-[#A8D5BA]"
+            >
               <CheckCircle2 className="h-6 w-6" />
-            </div>
+            </motion.div>
             <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#A18B68] dark:text-[#C5B08B]">
               Reservation Request Received
             </p>
@@ -219,7 +231,7 @@ export function BookHallPage() {
                 Submit Another Request
               </button>
             </div>
-          </div>
+          </motion.div>
         ) : halls.length === 0 ? (
           <div className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-10 text-center text-sm text-[#6E6A61] dark:border-[#2E2F29] dark:bg-[#1E1F1B] dark:text-[#9E998E]">
             No active community halls are currently available for booking.

@@ -255,7 +255,9 @@ export function PageTransition({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={`animate-page-settle ${className}`}>{children}</div>;
+  // Page entrances are owned by the router transition in AppLayout or by the
+  // page's own motion sequence (for example, the GSAP landing hero).
+  return <div className={className}>{children}</div>;
 }
 
 export function AnimatedCounter({

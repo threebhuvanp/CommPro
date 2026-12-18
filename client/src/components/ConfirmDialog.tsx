@@ -1,5 +1,6 @@
 import { AlertTriangle, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -26,6 +27,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const reducedMotion = useReducedMotion();
   const [typedValue, setTypedValue] = useState("");
 
   useEffect(() => {
@@ -45,26 +47,35 @@ export function ConfirmDialog({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, isSubmitting, onCancel]);
 
-  if (!open) return null;
-
   const isConfirmationSatisfied =
     !requireTypedText || typedValue.trim() === requireTypedText;
 
   return (
-    <div
+    <AnimatePresence>
+      {open ? <motion.div
+      initial={reducedMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reducedMotion ? 0 : 0.16 }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div
+      <motion.div
         className="fixed inset-0 bg-[#151613]/60 backdrop-blur-xs"
         onClick={() => {
           if (!isSubmitting) onCancel();
         }}
       />
 
-      <div className="relative z-10 w-full max-w-md rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-7 shadow-2xl dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+      <motion.div
+        initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: reducedMotion ? 0 : 6, scale: reducedMotion ? 1 : 0.99 }}
+        transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 w-full max-w-md rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-7 shadow-2xl dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
@@ -148,7 +159,8 @@ export function ConfirmDialog({
             )}
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+      </motion.div> : null}
+    </AnimatePresence>
   );
 }

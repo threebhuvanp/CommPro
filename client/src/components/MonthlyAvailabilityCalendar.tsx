@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Clock, Wrench } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { bookingsApi, getApiErrorMessage } from "../lib/api";
 import { formatDate, formatTime, getTodayInputDate } from "../lib/format";
 import type {
@@ -75,6 +76,7 @@ export function MonthlyAvailabilityCalendar({
   selectedEndTime?: string;
   onSelectTimeSlot?: (startTime: string, endTime: string) => void;
 }) {
+  const reducedMotion = useReducedMotion();
   const today = getTodayInputDate();
   const currentMonth = today.slice(0, 7);
 
@@ -157,9 +159,15 @@ export function MonthlyAvailabilityCalendar({
           <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#A18B68] dark:text-[#C5B08B]">
             Availability Calendar
           </p>
-          <h2 className="mt-0.5 font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+          <motion.h2
+            key={displayMonth}
+            initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.16 }}
+            className="mt-0.5 font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]"
+          >
             {formatMonthTitle(displayMonth)}
-          </h2>
+          </motion.h2>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -210,7 +218,13 @@ export function MonthlyAvailabilityCalendar({
             ))}
           </div>
         ) : (
-          <div key={displayMonth} className="animate-page-settle grid grid-cols-7 gap-1.5">
+          <motion.div
+            key={displayMonth}
+            initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeOut" }}
+            className="grid grid-cols-7 gap-1.5"
+          >
             {Array.from({ length: leadingEmptyDays }).map((_, i) => (
               <div key={`empty-${i}`} aria-hidden="true" />
             ))}
@@ -221,7 +235,7 @@ export function MonthlyAvailabilityCalendar({
               const dayNumber = Number(day.date.slice(8, 10));
 
               return (
-                <button
+                <motion.button
                   key={day.date}
                   type="button"
                   disabled={isPast}
@@ -229,6 +243,8 @@ export function MonthlyAvailabilityCalendar({
                   title={`${formatDate(day.date)} — ${day.status.replace("_", " ")} (${day.availableSlotCount} open 1h slots)`}
                   aria-label={`${formatDate(day.date)}, ${day.status.replace("_", " ")}`}
                   aria-pressed={isSelected}
+                  whileTap={reducedMotion || isPast ? undefined : { scale: 0.94 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 26 }}
                   className={`relative flex h-10 flex-col items-center justify-center rounded-lg border text-xs font-medium transition-colors ${
                     isPast
                       ? "cursor-not-allowed border-transparent bg-transparent text-[#9E998E]/45 dark:text-[#6E6A61]/45"
@@ -249,10 +265,10 @@ export function MonthlyAvailabilityCalendar({
                       }`}
                     />
                   ) : null}
-                </button>
+                </motion.button>
               );
             })}
-          </div>
+          </motion.div>
         )}
       </div>
 
@@ -293,11 +309,13 @@ export function MonthlyAvailabilityCalendar({
                 selectedStartTime === slot.startTime && selectedEndTime === slot.endTime;
 
               return (
-                <button
+                <motion.button
                   key={slot.startTime}
                   type="button"
                   disabled={disabled}
                   onClick={() => onSelectTimeSlot(slot.startTime, slot.endTime)}
+                  whileTap={reducedMotion || disabled ? undefined : { scale: 0.97 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 26 }}
                   title={
                     slot.conflictType === "maintenance"
                       ? `Maintenance: ${slot.conflictReason ?? "Scheduled"}`
@@ -317,7 +335,7 @@ export function MonthlyAvailabilityCalendar({
                     <Wrench className="h-3 w-3 shrink-0" />
                   ) : null}
                   <span>{formatTime(slot.startTime)}</span>
-                </button>
+                </motion.button>
               );
             })}
           </div>

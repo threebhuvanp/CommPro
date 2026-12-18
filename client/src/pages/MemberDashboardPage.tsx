@@ -21,6 +21,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { HallImage } from "../components/HallImage";
 import { DashboardSkeleton, ErrorBanner } from "../components/LoadingState";
@@ -781,10 +782,12 @@ export function MemberDashboardPage() {
                       { label: "Cancellations", value: "cancellations" },
                     ] as const
                   ).map((tab) => (
-                    <button
+                    <motion.button
                       key={tab.value}
                       type="button"
                       onClick={() => setNotifFilter(tab.value)}
+                      whileTap={{ scale: 0.97 }}
+                      transition={{ type: "spring", stiffness: 420, damping: 26 }}
                       className={`rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] transition-colors ${
                         notifFilter === tab.value
                           ? "bg-[#242522] text-[#F3F0E9] dark:bg-[#C5B08B] dark:text-[#151613]"
@@ -792,7 +795,7 @@ export function MemberDashboardPage() {
                       }`}
                     >
                       {tab.label}
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
 

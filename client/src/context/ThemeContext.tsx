@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -44,6 +45,7 @@ function readStoredTheme(): ThemePreference {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>(readStoredTheme);
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme);
+  const hasAppliedTheme = useRef(false);
 
   const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
 
@@ -58,11 +60,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (resolvedTheme === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
+    if (!hasAppliedTheme.current) {
+      root.classList.toggle("dark", resolvedTheme === "dark");
+      hasAppliedTheme.current = true;
+      return;
     }
+
+    root.classList.add("theme-transitioning");
+    root.classList.toggle("dark", resolvedTheme === "dark");
+    const timer = window.setTimeout(() => root.classList.remove("theme-transitioning"), 240);
+    return () => {
+      window.clearTimeout(timer);
+      root.classList.remove("theme-transitioning");
+    };
   }, [resolvedTheme]);
 
   const setTheme = useCallback((nextTheme: ThemePreference) => {

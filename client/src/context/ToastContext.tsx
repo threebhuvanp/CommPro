@@ -1,5 +1,6 @@
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 type ToastType = "success" | "error" | "info";
 
@@ -16,6 +17,7 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const reducedMotion = useReducedMotion();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: number) => {
@@ -40,6 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         className="fixed bottom-5 right-5 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
       >
+        <AnimatePresence initial={false}>
         {toasts.map((toast) => {
           const styles =
             toast.type === "success"
@@ -63,8 +66,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 : Info;
 
           return (
-            <div
+            <motion.div
               key={toast.id}
+              layout
+              initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: reducedMotion ? 0 : 8, scale: reducedMotion ? 1 : 0.99 }}
+              transition={{ duration: reducedMotion ? 0 : 0.18, ease: "easeOut" }}
               className={`flex items-start gap-3 rounded-lg border px-4 py-3.5 shadow-lg ${styles}`}
             >
               <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} />
@@ -77,9 +85,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               >
                 <X className="h-4 w-4" />
               </button>
-            </div>
+            </motion.div>
           );
         })}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

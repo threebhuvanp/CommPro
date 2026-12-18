@@ -12,10 +12,12 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
 import { HallImage } from "../components/HallImage";
 import { CatalogueSkeleton, ErrorBanner } from "../components/LoadingState";
 import { ImageReveal, Reveal } from "../components/MotionPrimitives";
+import { VenueTiltCard } from "../components/VenueInteractions";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { bookingsApi, getApiErrorMessage, hallsApi } from "../lib/api";
@@ -41,6 +43,7 @@ const SORT_OPTIONS: { label: string; value: HallSortOption }[] = [
 ];
 
 export function HallsPage() {
+  const reducedMotion = useReducedMotion();
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -258,7 +261,7 @@ export function HallsPage() {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by hall name, location, or feature..."
               aria-label="Search halls"
-              className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 py-2.5 pl-10 pr-3.5 text-sm text-[#242522] placeholder:text-[#9E998E] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9] dark:focus:border-[#C5B08B]"
+              className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 py-2.5 pl-10 pr-3.5 text-sm text-[#242522] placeholder:text-[#9E998E] transition-[border-color,box-shadow] duration-200 focus:border-[#A18B68] focus:outline-none focus:ring-2 focus:ring-[#A18B68]/15 dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9] dark:focus:border-[#C5B08B]"
             />
           </div>
 
@@ -268,7 +271,7 @@ export function HallsPage() {
               value={minCapacity}
               onChange={(e) => setMinCapacity(Number(e.target.value))}
               aria-label="Filter by minimum capacity"
-              className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3 py-2.5 text-xs font-medium text-[#242522] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9]"
+              className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3 py-2.5 text-xs font-medium text-[#242522] transition-[border-color,box-shadow] duration-200 focus:border-[#A18B68] focus:outline-none focus:ring-2 focus:ring-[#A18B68]/15 dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9]"
             >
               {CAPACITY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -284,7 +287,7 @@ export function HallsPage() {
               value={hallType}
               onChange={(e) => setHallType(e.target.value)}
               aria-label="Filter by venue type"
-              className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3 py-2.5 text-xs font-medium text-[#242522] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9]"
+              className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3 py-2.5 text-xs font-medium text-[#242522] transition-[border-color,box-shadow] duration-200 focus:border-[#A18B68] focus:outline-none focus:ring-2 focus:ring-[#A18B68]/15 dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9]"
             >
               <option value="">All venue types</option>
               {allHallTypes.map((type) => (
@@ -301,7 +304,7 @@ export function HallsPage() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as HallSortOption)}
               aria-label="Sort venues"
-              className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3 py-2.5 text-xs font-medium text-[#242522] focus:border-[#A18B68] focus:outline-none dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9]"
+              className="w-full rounded-lg border border-[#D9D2C5] bg-[#F3F0E9]/60 px-3 py-2.5 text-xs font-medium text-[#242522] transition-[border-color,box-shadow] duration-200 focus:border-[#A18B68] focus:outline-none focus:ring-2 focus:ring-[#A18B68]/15 dark:border-[#383932] dark:bg-[#151613] dark:text-[#F3F0E9]"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -370,8 +373,15 @@ export function HallsPage() {
         </div>
 
         {/* Facilities Filter Pills */}
+        <AnimatePresence initial={false}>
         {showFacilitiesFilter && allFacilities.length > 0 ? (
-          <div className="flex flex-wrap gap-2 border-t border-[#D9D2C5]/70 pt-3.5 dark:border-[#2E2F29]">
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.18, ease: "easeOut" }}
+            className="flex flex-wrap gap-2 overflow-hidden border-t border-[#D9D2C5]/70 pt-3.5 dark:border-[#2E2F29]"
+          >
             {allFacilities.map((facility) => {
               const active = selectedFacilities.includes(facility);
               return (
@@ -390,8 +400,9 @@ export function HallsPage() {
                 </button>
               );
             })}
-          </div>
+          </motion.div>
         ) : null}
+        </AnimatePresence>
       </section>
 
       {availabilityError ? <ErrorBanner message={availabilityError} /> : null}
@@ -424,6 +435,7 @@ export function HallsPage() {
 
               return (
                 <Reveal key={hall.id} delayMs={idx * 50}>
+                  <VenueTiltCard className="h-full [transform-style:preserve-3d]">
                   <article className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-[#D9D2C5]/80 bg-[#FAF8F4] transition-colors hover:border-[#A18B68]/60 dark:border-[#2E2F29] dark:bg-[#1E1F1B] dark:hover:border-[#C5B08B]/40">
                     <div>
                       <div className="relative">
@@ -439,8 +451,8 @@ export function HallsPage() {
                               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                             />
                           </ImageReveal>
-                          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-[#F3F0E9]/30 bg-[#151613]/65 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#F3F0E9] opacity-0 backdrop-blur-xs transition-opacity duration-300 group-hover:opacity-100">
-                            View Venue →
+                          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-[#F3F0E9]/30 bg-[#151613]/65 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#F3F0E9] opacity-0 backdrop-blur-xs transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
+                            View venue · Up to {hall.capacity} guests
                           </span>
                         </Link>
 
@@ -600,6 +612,7 @@ export function HallsPage() {
                       ) : null}
                     </div>
                   </article>
+                  </VenueTiltCard>
                 </Reveal>
               );
             })}
