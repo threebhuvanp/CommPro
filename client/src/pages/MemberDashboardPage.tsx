@@ -323,9 +323,9 @@ export function MemberDashboardPage() {
             })}
           </div>
 
-          {/* Upcoming Bookings + Profile & Preferences */}
-          <div className="grid gap-6 lg:grid-cols-3">
-            {/* Upcoming Bookings + Recent Activity */}
+          {/* Two-Column Independent Stack Layout */}
+          <div className="grid items-start gap-6 lg:grid-cols-3">
+            {/* Left Column: Bookings, Activity, Saved Venues & Community Halls */}
             <div className="space-y-6 lg:col-span-2">
               <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-7 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
                 <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
@@ -421,6 +421,131 @@ export function MemberDashboardPage() {
                   </div>
                 )}
               </section>
+
+              {/* Saved Favourites + Community Halls */}
+              <div className="grid gap-6 md:grid-cols-2">
+                {/* Saved Favourites */}
+                <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                  <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
+                    <div className="flex items-center gap-2">
+                      <Heart className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
+                      <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+                        Saved Venues
+                      </h2>
+                    </div>
+                    <Link
+                      to="/halls"
+                      className="link-underline text-xs font-medium uppercase tracking-[0.16em] text-[#A18B68] hover:text-[#242522] dark:text-[#C5B08B] dark:hover:text-[#F3F0E9]"
+                    >
+                      Catalogue
+                    </Link>
+                  </div>
+
+                  {favouriteHalls.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-[#D9D2C5] bg-[#F3F0E9]/60 p-8 text-center dark:border-[#2E2F29] dark:bg-[#151613]">
+                      <p className="text-sm text-[#6E6A61] dark:text-[#9E998E]">
+                        You haven&apos;t saved any favourite venues yet.
+                      </p>
+                      <Link
+                        to="/halls"
+                        className="link-underline mt-2.5 inline-block text-xs font-medium uppercase tracking-[0.16em] text-[#242522] dark:text-[#C5B08B]"
+                      >
+                        Explore Venues
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {favouriteHalls.map((hall) => (
+                        <div
+                          key={hall.id}
+                          className="flex items-center gap-3 rounded-lg border border-[#D9D2C5]/80 bg-[#F3F0E9]/60 p-3 transition-colors hover:border-[#A18B68]/60 dark:border-[#2E2F29] dark:bg-[#151613]"
+                        >
+                          <HallImage
+                            src={hall.imageUrl}
+                            alt={hall.name}
+                            className="h-12 w-16 shrink-0 rounded-md object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              to={`/halls/${hall.id}`}
+                              className="block truncate font-serif text-base text-[#242522] hover:text-[#A18B68] dark:text-[#F3F0E9] dark:hover:text-[#C5B08B]"
+                            >
+                              {hall.name}
+                            </Link>
+                            <p className="truncate text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                              Up to {hall.capacity} guests
+                            </p>
+                          </div>
+                          <Link
+                            to={`/book?hallId=${hall.id}`}
+                            className="link-underline shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-[#242522] dark:text-[#C5B08B]"
+                          >
+                            Reserve
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Available Halls */}
+                <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                  <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
+                    <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+                      Community Halls
+                    </h2>
+                    <Link
+                      to="/halls"
+                      className="link-underline text-xs font-medium uppercase tracking-[0.16em] text-[#A18B68] hover:text-[#242522] dark:text-[#C5B08B] dark:hover:text-[#F3F0E9]"
+                    >
+                      Browse All
+                    </Link>
+                  </div>
+
+                  {halls.length === 0 ? (
+                    <p className="text-sm text-[#6E6A61] dark:text-[#9E998E]">
+                      No active halls available.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {halls.slice(0, 4).map((hall) => (
+                        <div
+                          key={hall.id}
+                          className="rounded-lg border border-[#D9D2C5]/80 bg-[#F3F0E9]/60 p-3.5 transition-colors hover:border-[#A18B68]/60 dark:border-[#2E2F29] dark:bg-[#151613] dark:hover:border-[#C5B08B]/40"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Building2 className="h-4 w-4 shrink-0 text-[#A18B68] dark:text-[#C5B08B]" />
+                              <Link
+                                to={`/halls/${hall.id}`}
+                                className="truncate font-serif text-base text-[#242522] hover:text-[#A18B68] dark:text-[#F3F0E9] dark:hover:text-[#C5B08B]"
+                              >
+                                {hall.name}
+                              </Link>
+                            </div>
+                            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[#5C5850] dark:text-[#B8B2A6]">
+                              <Users className="h-3.5 w-3.5 text-[#A18B68] dark:text-[#C5B08B]" />
+                              {hall.capacity}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between text-xs text-[#6E6A61] dark:text-[#9E998E]">
+                            <span className="flex min-w-0 items-center gap-1.5 truncate">
+                              <MapPin className="h-3.5 w-3.5 shrink-0" />
+                              <span className="truncate">{hall.location}</span>
+                            </span>
+                            <Link
+                              to={`/book?hallId=${hall.id}`}
+                              className="link-underline shrink-0 font-medium uppercase tracking-[0.14em] text-[#242522] dark:text-[#C5B08B]"
+                            >
+                              Reserve →
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
 
             {/* Right Column: Profile, Preferences & Notification Centre */}
@@ -721,130 +846,7 @@ export function MemberDashboardPage() {
             </div>
           </div>
 
-          {/* Saved Favourites + Community Halls */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Saved Favourites */}
-            <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-7 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
-              <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
-                <div className="flex items-center gap-2">
-                  <Heart className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
-                  <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
-                    Saved Venues
-                  </h2>
-                </div>
-                <Link
-                  to="/halls"
-                  className="link-underline text-xs font-medium uppercase tracking-[0.16em] text-[#A18B68] hover:text-[#242522] dark:text-[#C5B08B] dark:hover:text-[#F3F0E9]"
-                >
-                  Catalogue
-                </Link>
-              </div>
-
-              {favouriteHalls.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-[#D9D2C5] bg-[#F3F0E9]/60 p-8 text-center dark:border-[#2E2F29] dark:bg-[#151613]">
-                  <p className="text-sm text-[#6E6A61] dark:text-[#9E998E]">
-                    You haven&apos;t saved any favourite venues yet.
-                  </p>
-                  <Link
-                    to="/halls"
-                    className="link-underline mt-2.5 inline-block text-xs font-medium uppercase tracking-[0.16em] text-[#242522] dark:text-[#C5B08B]"
-                  >
-                    Explore Venues
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {favouriteHalls.map((hall) => (
-                    <div
-                      key={hall.id}
-                      className="flex items-center gap-4 rounded-lg border border-[#D9D2C5]/80 bg-[#F3F0E9]/60 p-3 transition-colors hover:border-[#A18B68]/60 dark:border-[#2E2F29] dark:bg-[#151613]"
-                    >
-                      <HallImage
-                        src={hall.imageUrl}
-                        alt={hall.name}
-                        className="h-14 w-20 shrink-0 rounded-md object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          to={`/halls/${hall.id}`}
-                          className="truncate font-serif text-lg text-[#242522] hover:text-[#A18B68] dark:text-[#F3F0E9] dark:hover:text-[#C5B08B]"
-                        >
-                          {hall.name}
-                        </Link>
-                        <p className="truncate text-xs text-[#6E6A61] dark:text-[#9E998E]">
-                          {hall.location} · Up to {hall.capacity}
-                        </p>
-                      </div>
-                      <Link
-                        to={`/book?hallId=${hall.id}`}
-                        className="link-underline shrink-0 text-xs font-medium uppercase tracking-[0.14em] text-[#242522] dark:text-[#C5B08B]"
-                      >
-                        Reserve
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* Available Halls */}
-            <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 sm:p-7 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
-              <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
-                <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
-                  Community Halls
-                </h2>
-                <Link
-                  to="/halls"
-                  className="link-underline text-xs font-medium uppercase tracking-[0.16em] text-[#A18B68] hover:text-[#242522] dark:text-[#C5B08B] dark:hover:text-[#F3F0E9]"
-                >
-                  Browse All
-                </Link>
-              </div>
-
-              {halls.length === 0 ? (
-                <p className="text-sm text-[#6E6A61] dark:text-[#9E998E]">
-                  No active halls available.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {halls.slice(0, 4).map((hall) => (
-                    <div
-                      key={hall.id}
-                      className="rounded-lg border border-[#D9D2C5]/80 bg-[#F3F0E9]/60 p-4 transition-colors hover:border-[#A18B68]/60 dark:border-[#2E2F29] dark:bg-[#151613] dark:hover:border-[#C5B08B]/40"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Building2 className="h-4 w-4 shrink-0 text-[#A18B68] dark:text-[#C5B08B]" />
-                          <Link
-                            to={`/halls/${hall.id}`}
-                            className="font-serif text-lg text-[#242522] hover:text-[#A18B68] dark:text-[#F3F0E9] dark:hover:text-[#C5B08B]"
-                          >
-                            {hall.name}
-                          </Link>
-                        </div>
-                        <span className="inline-flex items-center gap-1 text-xs text-[#5C5850] dark:text-[#B8B2A6]">
-                          <Users className="h-3.5 w-3.5 text-[#A18B68] dark:text-[#C5B08B]" />
-                          {hall.capacity}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-xs text-[#6E6A61] dark:text-[#9E998E]">
-                        <span className="flex items-center gap-1.5">
-                          <MapPin className="h-3.5 w-3.5" />
-                          {hall.location}
-                        </span>
-                        <Link
-                          to={`/book?hallId=${hall.id}`}
-                          className="link-underline font-medium uppercase tracking-[0.14em] text-[#242522] dark:text-[#C5B08B]"
-                        >
-                          Reserve →
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
+          {/* End Two-Column Independent Stack Layout */}
         </>
       ) : null}
     </div>

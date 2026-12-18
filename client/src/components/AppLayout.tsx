@@ -54,8 +54,8 @@ export function AppLayout() {
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col border-r border-[#D9D2C5] bg-[#FAF8F4] text-[#242522] dark:border-[#2E2F29] dark:bg-[#191A17] dark:text-[#F3F0E9]">
-      <div className="flex items-center justify-between border-b border-[#D9D2C5]/80 px-6 py-6 dark:border-[#2E2F29]">
+    <div className="flex h-full min-h-[100dvh] flex-col border-r border-[#D9D2C5] bg-[#FAF8F4] text-[#242522] dark:border-[#2E2F29] dark:bg-[#191A17] dark:text-[#F3F0E9]">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#D9D2C5]/80 px-6 py-6 dark:border-[#2E2F29]">
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
@@ -78,7 +78,10 @@ export function AppLayout() {
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 px-4 py-6" aria-label="Portal navigation">
+      <nav
+        className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-6"
+        aria-label="Portal navigation"
+      >
         <p className="px-3 pb-3 text-[10px] font-medium uppercase tracking-[0.2em] text-[#A18B68] dark:text-[#C5B08B]">
           {user?.role === "admin" ? "Administration" : "Member Portal"}
         </p>
@@ -105,7 +108,7 @@ export function AppLayout() {
         })}
       </nav>
 
-      <div className="border-t border-[#D9D2C5]/80 p-5 dark:border-[#2E2F29]">
+      <div className="mt-auto shrink-0 border-t border-[#D9D2C5]/80 p-5 dark:border-[#2E2F29]">
         <div className="mb-3 rounded-lg border border-[#D9D2C5]/70 bg-[#F3F0E9]/70 px-3.5 py-3 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
           <p className="truncate text-sm font-medium text-[#242522] dark:text-[#F3F0E9]">
             {user?.fullName}
@@ -130,9 +133,11 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F3F0E9] text-[#242522] dark:bg-[#151613] dark:text-[#F3F0E9]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:block">{sidebarContent}</aside>
+    <div className="flex min-h-[100dvh] bg-[#F3F0E9] text-[#242522] dark:bg-[#151613] dark:text-[#F3F0E9]">
+      {/* Persistent Desktop Sidebar */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col">
+        {sidebarContent}
+      </aside>
 
       {/* Mobile Drawer */}
       {mobileOpen ? (
@@ -141,14 +146,14 @@ export function AppLayout() {
             className="fixed inset-0 bg-[#151613]/60 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-50 w-64 max-w-[82vw] shrink-0">
+          <aside className="relative z-50 h-full w-64 max-w-[82vw] shrink-0">
             {sidebarContent}
           </aside>
         </div>
       ) : null}
 
       {/* Main Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#D9D2C5] bg-[#FAF8F4]/95 px-4 backdrop-blur-xs sm:px-6 lg:hidden dark:border-[#2E2F29] dark:bg-[#191A17]/95">
           <Link to="/" className="font-serif text-xl font-medium tracking-tight text-[#242522] dark:text-[#F3F0E9]">
             HallBook
