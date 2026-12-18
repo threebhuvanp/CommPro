@@ -1,10 +1,12 @@
 import axios from "axios";
 import type {
   ApiErrorPayload,
+  AppNotification,
   AuthResponse,
   AvailabilityResponse,
   Booking,
   BookingStatus,
+  BookingTimelineEvent,
   FavouritesResponse,
   Hall,
   HallBlock,
@@ -67,6 +69,15 @@ export const authApi = {
   },
   async me(): Promise<{ user: User }> {
     const { data } = await apiClient.get<{ user: User }>("/api/auth/me");
+    return data;
+  },
+  async updateProfile(payload: {
+    fullName?: string;
+    phone?: string | null;
+    notifyBookingUpdates?: boolean;
+    notifyCancellationUpdates?: boolean;
+  }): Promise<{ user: User }> {
+    const { data } = await apiClient.patch<{ user: User }>("/api/auth/me", payload);
     return data;
   },
 };
@@ -151,6 +162,39 @@ export const bookingsApi = {
     );
     return data;
   },
+  async requestCancellation(id: number, reason: string): Promise<Booking> {
+    const { data } = await apiClient.post<{ booking: Booking }>(
+      `/api/bookings/${id}/cancel-request`,
+      { reason },
+    );
+    return data.booking;
+  },
+  async timeline(id: number): Promise<{ bookingId: number; events: BookingTimelineEvent[] }> {
+    const { data } = await apiClient.get<{
+      bookingId: number;
+      events: BookingTimelineEvent[];
+    }>(`/api/bookings/${id}/timeline`);
+    return data;
+  },
+};
+
+export const notificationsApi = {
+  async list(): Promise<{ notifications: AppNotification[]; unreadCount: number }> {
+    const { data } = await apiClient.get<{
+      notifications: AppNotification[];
+      unreadCount: number;
+    }>("/api/notifications");
+    return data;
+  },
+  async markRead(id: number): Promise<AppNotification> {
+    const { data } = await apiClient.patch<{ notification: AppNotification }>(
+      `/api/notifications/${id}/read`,
+    );
+    return data.notification;
+  },
+  async markAllRead(): Promise<void> {
+    await apiClient.post("/api/notifications/read-all");
+  },
 };
 
 export const adminApi = {
@@ -170,6 +214,16 @@ export const adminApi = {
   ): Promise<Booking> {
     const { data } = await apiClient.patch<{ booking: Booking }>(
       `/api/admin/bookings/${id}`,
+      payload,
+    );
+    return data.booking;
+  },
+  async reviewCancellation(
+    id: number,
+    payload: { decision: "approved" | "rejected"; adminNotes?: string | null },
+  ): Promise<Booking> {
+    const { data } = await apiClient.patch<{ booking: Booking }>(
+      `/api/admin/bookings/${id}/cancellation`,
       payload,
     );
     return data.booking;

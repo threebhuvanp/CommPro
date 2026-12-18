@@ -9,6 +9,8 @@ export interface User {
   phone: string | null;
   role: UserRole;
   isActive: boolean;
+  notifyBookingUpdates?: boolean;
+  notifyCancellationUpdates?: boolean;
   createdAt: string;
 }
 
@@ -49,8 +51,29 @@ export interface Booking {
   adminNotes: string | null;
   reviewedBy: number | null;
   reviewedAt: string | null;
+  cancellationRequestedAt?: string | null;
+  cancellationReason?: string | null;
+  cancellationStatus?: "pending" | "approved" | "rejected" | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface BookingTimelineEvent {
+  event: string;
+  label: string;
+  detail: string | null;
+  timestamp: string;
+}
+
+export interface AppNotification {
+  id: number;
+  userId: number;
+  bookingId: number | null;
+  title: string;
+  message: string;
+  type: string;
+  isRead: boolean;
+  createdAt: string;
 }
 
 export type UnavailableSlot =

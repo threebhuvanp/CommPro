@@ -35,6 +35,26 @@ export function DashboardSkeleton() {
   );
 }
 
+export function CatalogueSkeleton() {
+  return (
+    <div className="grid gap-8 md:grid-cols-2" aria-hidden="true">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div
+          key={i}
+          className="overflow-hidden rounded-xl border border-[#D9D2C5]/70 bg-[#FAF8F4] dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+        >
+          <div className="aspect-[16/10] w-full animate-pulse bg-[#EAE4D8] dark:bg-[#262722]" />
+          <div className="space-y-3 p-6">
+            <div className="h-3 w-24 animate-pulse rounded bg-[#EAE4D8] dark:bg-[#262722]" />
+            <div className="h-7 w-2/3 animate-pulse rounded bg-[#EAE4D8] dark:bg-[#262722]" />
+            <div className="h-4 w-full animate-pulse rounded bg-[#EAE4D8] dark:bg-[#262722]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ErrorBanner({
   message,
   onRetry,

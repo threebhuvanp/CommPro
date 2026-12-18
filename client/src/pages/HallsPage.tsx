@@ -14,7 +14,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { HallImage } from "../components/HallImage";
-import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
+import { CatalogueSkeleton, ErrorBanner } from "../components/LoadingState";
 import { ImageReveal, Reveal } from "../components/MotionPrimitives";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -395,7 +395,7 @@ export function HallsPage() {
       </section>
 
       {availabilityError ? <ErrorBanner message={availabilityError} /> : null}
-      {loading ? <LoadingSpinner label="Loading community halls..." /> : null}
+      {loading ? <CatalogueSkeleton /> : null}
       {error ? <ErrorBanner message={error} onRetry={loadHalls} /> : null}
 
       {!loading && !error ? (
@@ -429,7 +429,8 @@ export function HallsPage() {
                       <div className="relative">
                         <Link
                           to={`/halls/${hall.id}`}
-                          className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A18B68]"
+                          data-cursor="EXPLORE"
+                          className="relative block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A18B68]"
                         >
                           <ImageReveal className="aspect-[16/10] w-full bg-[#EAE4D8] dark:bg-[#151613]">
                             <HallImage
@@ -438,6 +439,9 @@ export function HallsPage() {
                               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                             />
                           </ImageReveal>
+                          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-[#F3F0E9]/30 bg-[#151613]/65 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#F3F0E9] opacity-0 backdrop-blur-xs transition-opacity duration-300 group-hover:opacity-100">
+                            View Venue →
+                          </span>
                         </Link>
 
                         {user ? (

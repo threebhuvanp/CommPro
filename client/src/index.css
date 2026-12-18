@@ -29,7 +29,7 @@
     font-family: var(--font-sans);
     background-color: #F3F0E9;
     color: #242522;
-    @apply antialiased selection:bg-[#A18B68]/20 selection:text-[#242522] dark:bg-[#151613] dark:text-[#F3F0E9] dark:selection:bg-[#C5B08B]/25 dark:selection:text-[#F3F0E9];
+    @apply antialiased transition-colors duration-300 selection:bg-[#A18B68]/20 selection:text-[#242522] dark:bg-[#151613] dark:text-[#F3F0E9] dark:selection:bg-[#C5B08B]/25 dark:selection:text-[#F3F0E9];
   }
 
   h1, h2, h3, .font-editorial {

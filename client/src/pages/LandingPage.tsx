@@ -1,4 +1,4 @@
-import { ArrowRight, MapPin, Users } from "lucide-react";
+import { ArrowRight, ArrowUp, MapPin, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { HallImage } from "../components/HallImage";
@@ -22,6 +22,7 @@ export function LandingPage() {
   const [halls, setHalls] = useState<Hall[]>([]);
   const [loading, setLoading] = useState(true);
   const [navScrolled, setNavScrolled] = useState(false);
+  const [showFloatingBar, setShowFloatingBar] = useState(false);
 
   const heroScrollProgress = useHeroScrollProgress();
   const reducedMotion = usePrefersReducedMotion();
@@ -29,6 +30,7 @@ export function LandingPage() {
   useEffect(() => {
     const onScroll = () => {
       setNavScrolled(window.scrollY > 48);
+      setShowFloatingBar(window.scrollY > window.innerHeight * 0.85);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -255,13 +257,19 @@ export function LandingPage() {
                   className="group grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
                 >
                   <div className={reverse ? "lg:order-2 lg:col-span-7" : "lg:col-span-7"}>
-                    <ImageReveal className="aspect-[16/10] w-full rounded-xl bg-[#EAE4D8] dark:bg-[#1E1F1B]">
-                      <HallImage
-                        src={hall.imageUrl}
-                        alt={`${hall.name} architectural view`}
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                      />
-                    </ImageReveal>
+                    <Link
+                      to={venueActionPath}
+                      data-cursor="EXPLORE"
+                      className="block"
+                    >
+                      <ImageReveal className="aspect-[16/10] w-full rounded-xl bg-[#EAE4D8] dark:bg-[#1E1F1B]">
+                        <HallImage
+                          src={hall.imageUrl}
+                          alt={`${hall.name} architectural view`}
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                        />
+                      </ImageReveal>
+                    </Link>
                   </div>
 
                   <Reveal
@@ -330,6 +338,76 @@ export function LandingPage() {
         )}
       </section>
 
+      {/* Scroll-Driven Architectural Storytelling */}
+      <section className="border-t border-[#D9D2C5] bg-[#F3F0E9] py-24 sm:py-32 dark:border-[#2E2F29] dark:bg-[#151613]">
+        <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16 lg:px-12">
+          <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-28">
+              <Reveal>
+                <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#A18B68] dark:text-[#C5B08B]">
+                  Architectural Craft
+                </p>
+                <h2 className="mt-3 font-serif text-4xl leading-[1.08] font-normal tracking-tight text-[#242522] sm:text-5xl dark:text-[#F3F0E9]">
+                  Every detail, considered for presence.
+                </h2>
+                <p className="mt-5 text-sm leading-relaxed text-[#5C5850] dark:text-[#B8B2A6]">
+                  From daylight-balanced timber halls to tiered open-air stonework, our
+                  venues are curated to elevate lectures, performances, and community
+                  milestones.
+                </p>
+              </Reveal>
+            </div>
+          </div>
+
+          <div className="space-y-12 lg:col-span-7">
+            {[
+              {
+                index: "01",
+                title: "Proportion & Natural Light",
+                copy: "Generous ceiling heights and warm material palettes create calm, welcoming atmospheres for gatherings of 50 to 500 guests.",
+                image: "/images/halls/community-main-hall.jpg",
+              },
+              {
+                index: "02",
+                title: "Acoustic & Technical Readiness",
+                copy: "Integrated PA systems, acoustic paneling, and dual 4K presentation displays ensure effortless clarity for conferences and cultural nights.",
+                image: "/images/halls/conference-hall.jpg",
+              },
+              {
+                index: "03",
+                title: "Conflict-Free Stewardship",
+                copy: "Real-time monthly availability calendars, maintenance blocks, and administrator review protect every confirmed reservation.",
+                image: "/images/halls/cultural-auditorium.jpg",
+              },
+            ].map((chapter, idx) => (
+              <Reveal key={chapter.index} delayMs={idx * 70}>
+                <div className="grid items-center gap-6 rounded-xl border border-[#D9D2C5]/80 bg-[#FAF8F4] p-5 sm:grid-cols-12 sm:p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                  <ImageReveal className="aspect-[4/3] w-full rounded-lg sm:col-span-5">
+                    <img
+                      src={chapter.image}
+                      alt={chapter.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </ImageReveal>
+                  <div className="sm:col-span-7">
+                    <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#A18B68] dark:text-[#C5B08B]">
+                      {chapter.index}
+                    </span>
+                    <h3 className="mt-1.5 font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
+                      {chapter.title}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#5C5850] dark:text-[#B8B2A6]">
+                      {chapter.copy}
+                    </p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* 6. Final Booking Invitation */}
       <section className="border-y border-[#D9D2C5] bg-[#FAF8F4] py-24 sm:py-32 dark:border-[#2E2F29] dark:bg-[#191A17]">
         <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
@@ -386,6 +464,31 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Floating Contextual Action Bar */}
+      <div
+        aria-hidden={!showFloatingBar}
+        className={`fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full border border-[#D9D2C5] bg-[#FAF8F4]/95 p-1.5 shadow-xl backdrop-blur-md transition-all duration-300 dark:border-[#2E2F29] dark:bg-[#1E1F1B]/95 ${
+          showFloatingBar
+            ? "translate-y-0 opacity-100"
+            : "pointer-events-none translate-y-4 opacity-0"
+        }`}
+      >
+        <Link
+          to="/halls"
+          className="rounded-full bg-[#242522] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#F3F0E9] transition-colors hover:bg-[#3A3B36] dark:bg-[#C5B08B] dark:text-[#151613] dark:hover:bg-[#D4C2A1]"
+        >
+          Explore Venues
+        </Link>
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" })}
+          aria-label="Scroll to top"
+          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D9D2C5] text-[#242522] transition-colors hover:border-[#A18B68] dark:border-[#383932] dark:text-[#F3F0E9]"
+        >
+          <ArrowUp className="h-3.5 w-3.5" />
+        </button>
+      </div>
     </PageTransition>
   );
 }

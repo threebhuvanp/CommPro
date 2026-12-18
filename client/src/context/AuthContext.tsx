@@ -20,6 +20,12 @@ interface AuthContextValue {
     password: string;
     phone?: string | null;
   }) => Promise<User>;
+  updateProfile: (payload: {
+    fullName?: string;
+    phone?: string | null;
+    notifyBookingUpdates?: boolean;
+    notifyCancellationUpdates?: boolean;
+  }) => Promise<User>;
   logout: () => void;
 }
 
@@ -92,6 +98,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const updateProfile = useCallback(
+    async (payload: {
+      fullName?: string;
+      phone?: string | null;
+      notifyBookingUpdates?: boolean;
+      notifyCancellationUpdates?: boolean;
+    }) => {
+      const res = await authApi.updateProfile(payload);
+      setUser(res.user);
+      return res.user;
+    },
+    [],
+  );
+
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken(null);
@@ -100,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, isLoading, login, register, logout }}
+      value={{ user, token, isLoading, login, register, updateProfile, logout }}
     >
       {children}
     </AuthContext.Provider>

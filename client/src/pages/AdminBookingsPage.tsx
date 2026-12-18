@@ -78,6 +78,29 @@ export function AdminBookingsPage() {
     }
   };
 
+  const handleReviewCancellation = async (
+    id: number,
+    decision: "approved" | "rejected",
+  ) => {
+    setProcessingId(id);
+    const note = notesById[id]?.trim();
+    try {
+      await adminApi.reviewCancellation(id, {
+        decision,
+        adminNotes: note ? note : null,
+      });
+      showToast(
+        decision === "approved" ? "Cancellation approved" : "Cancellation declined",
+        "success",
+      );
+      await loadData();
+    } catch (err) {
+      showToast(getApiErrorMessage(err, "Failed to review cancellation"), "error");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
   const handleDelete = async (id: number): Promise<boolean> => {
     setDeletingId(id);
     try {
@@ -287,6 +310,39 @@ export function AdminBookingsPage() {
                           </div>
                         </>
                       ) : null}
+                      {booking.cancellationStatus === "pending" ? (
+                        <div className="space-y-2 rounded-lg border border-[#9A6B2F]/35 bg-[#9A6B2F]/10 p-3 text-xs dark:border-[#D4A663]/35 dark:bg-[#D4A663]/10">
+                          <p className="font-medium uppercase tracking-[0.12em] text-[#6B481B] dark:text-[#E8C78E]">
+                            Cancellation Requested
+                          </p>
+                          {booking.cancellationReason ? (
+                            <p className="text-[#5C5850] dark:text-[#B8B2A6]">
+                              “{booking.cancellationReason}”
+                            </p>
+                          ) : null}
+                          <div className="flex gap-2 pt-1">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleReviewCancellation(booking.id, "approved")}
+                              className="flex flex-1 items-center justify-center gap-1 rounded-full bg-[#2D523D] px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#F3F0E9] hover:bg-[#234030] disabled:opacity-60"
+                            >
+                              <Check className="h-3 w-3" />
+                              <span>Approve</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleReviewCancellation(booking.id, "rejected")}
+                              className="flex flex-1 items-center justify-center gap-1 rounded-full border border-[#8C3B3B]/35 bg-[#8C3B3B]/10 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#742B2B] hover:bg-[#8C3B3B]/20 disabled:opacity-60 dark:border-[#D98282]/35 dark:text-[#EBB3B3]"
+                            >
+                              <X className="h-3 w-3" />
+                              <span>Decline</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : null}
+
                       <button
                         type="button"
                         disabled={busy || deletingId !== null || resetting}

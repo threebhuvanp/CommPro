@@ -211,25 +211,82 @@ export function AdminDashboardPage() {
                   <BarChart3 className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
                 </div>
 
-                <div className="space-y-4">
-                  {statusBreakdown.map((item) => (
-                    <div key={item.label} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[#242522] dark:text-[#F3F0E9]">
-                          {item.label}
-                        </span>
-                        <span className="text-[#6E6A61] dark:text-[#9E998E]">
-                          {item.count} ({bookings.length === 0 ? 0 : item.pct}%)
-                        </span>
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+                  {/* Editorial SVG Approval Ring */}
+                  <div className="flex shrink-0 flex-col items-center justify-center rounded-lg border border-[#D9D2C5]/70 bg-[#F3F0E9]/60 p-4 dark:border-[#2E2F29] dark:bg-[#151613]">
+                    {(() => {
+                      const reviewedTotal = approvedCount + rejectedCount;
+                      const approvalRate =
+                        reviewedTotal > 0
+                          ? Math.round((approvedCount / reviewedTotal) * 100)
+                          : 0;
+                      const radius = 34;
+                      const circumference = 2 * Math.PI * radius;
+                      const dashOffset =
+                        circumference - (approvalRate / 100) * circumference;
+
+                      return (
+                        <>
+                          <svg
+                            width="88"
+                            height="88"
+                            viewBox="0 0 88 88"
+                            className="-rotate-90"
+                            aria-label={`Approval rate ${approvalRate}%`}
+                          >
+                            <circle
+                              cx="44"
+                              cy="44"
+                              r={radius}
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="6"
+                              className="text-[#EAE4D8] dark:text-[#262722]"
+                            />
+                            <circle
+                              cx="44"
+                              cy="44"
+                              r={radius}
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="6"
+                              strokeDasharray={circumference}
+                              strokeDashoffset={dashOffset}
+                              strokeLinecap="round"
+                              className="text-[#3E6B52] transition-all duration-700 ease-out dark:text-[#7BB694]"
+                            />
+                          </svg>
+                          <p className="mt-2 font-serif text-xl text-[#242522] dark:text-[#F3F0E9]">
+                            {approvalRate}%
+                          </p>
+                          <p className="text-[10px] uppercase tracking-[0.14em] text-[#6E6A61] dark:text-[#9E998E]">
+                            Approval Rate
+                          </p>
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="flex-1 space-y-4">
+                    {statusBreakdown.map((item) => (
+                      <div key={item.label} className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-[#242522] dark:text-[#F3F0E9]">
+                            {item.label}
+                          </span>
+                          <span className="text-[#6E6A61] dark:text-[#9E998E]">
+                            {item.count} ({bookings.length === 0 ? 0 : item.pct}%)
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE4D8] dark:bg-[#151613]">
+                          <div
+                            style={{ width: `${bookings.length === 0 ? 0 : item.pct}%` }}
+                            className={`h-full rounded-full transition-all duration-700 ease-out ${item.barClass}`}
+                          />
+                        </div>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE4D8] dark:bg-[#151613]">
-                        <div
-                          style={{ width: `${bookings.length === 0 ? 0 : item.pct}%` }}
-                          className={`h-full rounded-full transition-all duration-700 ease-out ${item.barClass}`}
-                        />
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </section>
             </Reveal>

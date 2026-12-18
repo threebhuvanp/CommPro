@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
+import { EditorialCursor } from "./components/EditorialCursor";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -18,6 +19,7 @@ import { RegisterPage } from "./pages/RegisterPage";
 export default function App() {
   return (
     <BrowserRouter>
+      <EditorialCursor />
       <ToastProvider>
         <AuthProvider>
           <Routes>

@@ -3,6 +3,7 @@ import {
   CalendarPlus,
   Check,
   Clock,
+  Expand,
   Heart,
   MapPin,
   Users,
@@ -14,6 +15,7 @@ import { HallImage } from "../components/HallImage";
 import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
 import { MonthlyAvailabilityCalendar } from "../components/MonthlyAvailabilityCalendar";
 import { ImageReveal, Reveal } from "../components/MotionPrimitives";
+import { VenueLightbox } from "../components/VenueLightbox";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { bookingsApi, getApiErrorMessage, hallsApi } from "../lib/api";
@@ -38,6 +40,7 @@ export function HallDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [activeImage, setActiveImage] = useState<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [isFavourite, setIsFavourite] = useState(false);
   const [togglingFav, setTogglingFav] = useState(false);
 
@@ -195,13 +198,44 @@ export function HallDetailPage() {
 
       {/* Hero Photograph & Gallery */}
       <section className="space-y-4">
-        <ImageReveal className="aspect-[16/9] max-h-[540px] w-full rounded-xl bg-[#EAE4D8] dark:bg-[#1E1F1B]">
-          <HallImage
-            src={activeImage ?? hall.imageUrl}
-            alt={`${hall.name} architectural view`}
-            className="h-full w-full object-cover"
-          />
-        </ImageReveal>
+        <div
+          data-cursor="VIEW"
+          onClick={() => setLightboxOpen(true)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setLightboxOpen(true);
+            }
+          }}
+          aria-label={`Open full-screen gallery for ${hall.name}`}
+          className="group relative cursor-pointer"
+        >
+          <ImageReveal className="aspect-[16/9] max-h-[540px] w-full rounded-xl bg-[#EAE4D8] dark:bg-[#1E1F1B]">
+            <HallImage
+              src={activeImage ?? hall.imageUrl}
+              alt={`${hall.name} architectural view`}
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+            />
+          </ImageReveal>
+          <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-[#F3F0E9]/35 bg-[#151613]/65 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#F3F0E9] backdrop-blur-xs transition-opacity group-hover:bg-[#151613]/85">
+            <Expand className="h-3 w-3" />
+            <span>Full-Screen Gallery</span>
+          </span>
+        </div>
+
+        <VenueLightbox
+          open={lightboxOpen}
+          images={galleryImages}
+          activeIndex={Math.max(
+            galleryImages.indexOf(activeImage ?? hall.imageUrl ?? ""),
+            0,
+          )}
+          title={hall.name}
+          onSelectIndex={(idx) => setActiveImage(galleryImages[idx] ?? null)}
+          onClose={() => setLightboxOpen(false)}
+        />
 
         {galleryImages.length > 1 ? (
           <div className="grid grid-cols-4 gap-3 sm:gap-4">
