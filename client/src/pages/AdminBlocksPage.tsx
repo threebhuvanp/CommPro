@@ -1,5 +1,6 @@
 import { Calendar, Clock, Loader2, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
 import { useToast } from "../context/ToastContext";
 import { adminApi, getApiErrorMessage, hallsApi } from "../lib/api";
@@ -7,6 +8,7 @@ import { formatDate, formatTime, getTodayInputDate } from "../lib/format";
 import type { Hall, HallBlock } from "../types/api";
 
 export function AdminBlocksPage() {
+  const reducedMotion = useReducedMotion();
   const { showToast } = useToast();
   const [halls, setHalls] = useState<Hall[]>([]);
   const [blocks, setBlocks] = useState<HallBlock[]>([]);
@@ -20,8 +22,8 @@ export function AdminBlocksPage() {
   const [reason, setReason] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setError(null);
     try {
       const [hallsData, blocksData] = await Promise.all([
@@ -64,7 +66,7 @@ export function AdminBlocksPage() {
       });
       showToast("Maintenance block scheduled", "success");
       setReason("");
-      await loadData();
+      await loadData(false);
     } catch (err) {
       showToast(getApiErrorMessage(err, "Failed to create maintenance block"), "error");
     } finally {
@@ -216,10 +218,13 @@ export function AdminBlocksPage() {
               </div>
             ) : (
               <div className="divide-y divide-[#D9D2C5]/70 dark:divide-[#2E2F29]">
-                {blocks.map((block) => (
-                  <div
+                {blocks.map((block, index) => (
+                  <motion.div
                     key={block.id}
-                    className="flex flex-col justify-between gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                    initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.18, delay: reducedMotion ? 0 : index * 0.025 }}
+                    className="flex flex-col justify-between gap-3 rounded-md py-4 transition-colors hover:bg-[#F3F0E9]/70 first:pt-0 last:pb-0 sm:flex-row sm:items-center dark:hover:bg-[#151613]/60"
                   >
                     <div>
                       <p className="font-serif text-lg text-[#242522] dark:text-[#F3F0E9]">
@@ -239,7 +244,7 @@ export function AdminBlocksPage() {
                         {formatTime(block.startTime)} – {formatTime(block.endTime)}
                       </span>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             )}

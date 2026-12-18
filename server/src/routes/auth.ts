@@ -7,6 +7,7 @@ import { requireAuth } from "../middleware/auth";
 import {
   loginBodySchema,
   registerBodySchema,
+  updateProfileBodySchema,
   userRowSchema,
 } from "../schemas/auth";
 import { signAccessToken } from "../utils/jwt";
@@ -35,7 +36,8 @@ authRouter.post(
       result = await pool.query(
         `INSERT INTO users (full_name, email, password_hash, phone, role)
          VALUES ($1, $2, $3, $4, 'member')
-         RETURNING id, full_name, email, phone, role, is_active, created_at`,
+         RETURNING id, full_name, email, phone, role, is_active,
+                   notify_booking_updates, notify_cancellation_updates, created_at`,
         [input.fullName, input.email, passwordHash, input.phone],
       );
     } catch (error: unknown) {
@@ -64,7 +66,8 @@ authRouter.post(
     const input = loginBodySchema.parse(req.body);
 
     const result = await pool.query(
-      `SELECT id, full_name, email, password_hash, phone, role, is_active, created_at
+      `SELECT id, full_name, email, password_hash, phone, role, is_active,
+              notify_booking_updates, notify_cancellation_updates, created_at
        FROM users
        WHERE LOWER(email) = LOWER($1)`,
       [input.email],
@@ -106,5 +109,50 @@ authRouter.get(
     }
 
     res.json({ user: req.user });
+  }),
+);
+
+authRouter.patch(
+  "/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    if (!req.user) {
+      throw new HttpError(401, "Authentication required");
+    }
+
+    const input = updateProfileBodySchema.parse(req.body);
+
+    const nextFullName = input.fullName ?? req.user.fullName;
+    const nextPhone = input.phone !== undefined ? input.phone : req.user.phone;
+    const nextNotifyBooking =
+      input.notifyBookingUpdates ?? req.user.notifyBookingUpdates;
+    const nextNotifyCancellation =
+      input.notifyCancellationUpdates ?? req.user.notifyCancellationUpdates;
+
+    const result = await pool.query(
+      `UPDATE users
+       SET full_name = $1,
+           phone = $2,
+           notify_booking_updates = $3,
+           notify_cancellation_updates = $4
+       WHERE id = $5
+       RETURNING id, full_name, email, phone, role, is_active,
+                 notify_booking_updates, notify_cancellation_updates, created_at`,
+      [
+        nextFullName,
+        nextPhone,
+        nextNotifyBooking,
+        nextNotifyCancellation,
+        req.user.id,
+      ],
+    );
+
+    const parsedUser = userRowSchema.safeParse(result.rows[0]);
+    if (!parsedUser.success) {
+      console.error("Updated user row failed validation", parsedUser.error.issues);
+      throw new HttpError(500, "Internal server error");
+    }
+
+    res.json({ user: parsedUser.data });
   }),
 );

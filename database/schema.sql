@@ -24,6 +24,8 @@ CREATE TABLE users (
     phone VARCHAR(20),
     role user_role NOT NULL DEFAULT 'member',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    notify_booking_updates BOOLEAN NOT NULL DEFAULT TRUE,
+    notify_cancellation_updates BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     CONSTRAINT valid_name CHECK (length(trim(full_name)) >= 2)
@@ -39,11 +41,19 @@ CREATE TABLE halls (
     location TEXT NOT NULL,
     capacity INTEGER NOT NULL,
     description TEXT,
+    hall_type VARCHAR(80) NOT NULL DEFAULT 'Multipurpose hall',
+    facilities TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
+    image_url TEXT,
+    hourly_rate INTEGER,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT valid_capacity CHECK (capacity > 0)
+    CONSTRAINT valid_capacity CHECK (capacity > 0),
+    CONSTRAINT valid_hourly_rate CHECK (hourly_rate IS NULL OR hourly_rate >= 0)
 );
+
+CREATE UNIQUE INDEX halls_name_unique
+ON halls (LOWER(name));
 
 -- 5. Booking requests
 CREATE TABLE bookings (
@@ -67,6 +77,10 @@ CREATE TABLE bookings (
     reviewed_by BIGINT REFERENCES users(id),
     reviewed_at TIMESTAMPTZ,
 
+    cancellation_requested_at TIMESTAMPTZ,
+    cancellation_reason TEXT,
+    cancellation_status VARCHAR(20),
+
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
@@ -74,7 +88,10 @@ CREATE TABLE bookings (
         CHECK (start_time < end_time),
 
     CONSTRAINT valid_attendees
-        CHECK (attendees > 0)
+        CHECK (attendees > 0),
+
+    CONSTRAINT valid_cancellation_status
+        CHECK (cancellation_status IS NULL OR cancellation_status IN ('pending', 'approved', 'rejected'))
 );
 
 -- Prevent overlapping APPROVED bookings
@@ -140,6 +157,32 @@ ON hall_blocks(hall_id, block_date);
 
 CREATE INDEX audit_logs_created_idx
 ON audit_logs(created_at DESC);
+
+-- 8. Member favourite halls
+CREATE TABLE IF NOT EXISTS member_favourites (
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    hall_id BIGINT NOT NULL REFERENCES halls(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, hall_id)
+);
+
+CREATE INDEX IF NOT EXISTS member_favourites_user_idx
+ON member_favourites(user_id, created_at DESC);
+
+-- 9. In-app member notifications
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    booking_id BIGINT REFERENCES bookings(id) ON DELETE SET NULL,
+    title VARCHAR(160) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(40) NOT NULL DEFAULT 'booking_update',
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS notifications_user_idx
+ON notifications(user_id, is_read, created_at DESC);
 
 -- Initial demo hall
 INSERT INTO halls (name, location, capacity, description)

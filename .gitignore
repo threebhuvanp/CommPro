@@ -7,10 +7,4 @@ dist/
 node_modules/
 dist/
 
-# Environment secrets
-.env
-.env.*
-!.env.example
 
-# Database backups
-*.dump

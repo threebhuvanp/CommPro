@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import type { Server } from "node:http";
 import { after, before, test } from "node:test";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { createApp } from "../src/app";
+import { env } from "../src/config";
 import { pool } from "../src/db/pool";
 
 let server: Server;
@@ -10,6 +12,7 @@ let baseUrl: string;
 
 let memberAToken = "";
 let memberAId = 0;
+let memberAEmail = "";
 let memberBToken = "";
 let memberBId = 0;
 let adminToken = "";
@@ -42,7 +45,13 @@ async function registerMember(email: string, fullName: string) {
     }),
   });
   assert.equal(res.status, 201);
-  return (await res.json()) as { token: string; user: { id: number } };
+  const payload = (await res.json()) as {
+    token: string;
+    user: { id: number; role: string; password_hash?: string };
+  };
+  assert.equal(payload.user.role, "member");
+  assert.equal("password_hash" in payload.user, false);
+  return payload;
 }
 
 before(async () => {
@@ -53,7 +62,8 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${address.port}`;
 
   const suffix = Date.now();
-  const memberA = await registerMember(`member-a-${suffix}@example.com`, "Member A");
+  memberAEmail = `member-a-${suffix}@example.com`;
+  const memberA = await registerMember(memberAEmail, "Member A");
   memberAToken = memberA.token;
   memberAId = memberA.user.id;
 
@@ -463,4 +473,124 @@ test("Maintenance blocks prevent new bookings and prevent approval of conflictin
   );
   assert.equal(auditRes.rows.length, 1);
   assert.equal(auditRes.rows[0].action, "hall_block.created");
+});
+
+test("Registration, login, and token validation reject unsafe credentials", async () => {
+  const validLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: memberAEmail, password: "Password123!" }),
+  });
+  assert.equal(validLogin.status, 200);
+  const validLoginBody = (await validLogin.json()) as {
+    user: { role: string; password_hash?: string };
+  };
+  assert.equal(validLoginBody.user.role, "member");
+  assert.equal("password_hash" in validLoginBody.user, false);
+
+  const duplicate = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      fullName: "Duplicate Member",
+      email: memberAEmail,
+      password: "Password123!",
+    }),
+  });
+  assert.equal(duplicate.status, 409);
+
+  const badPassword = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: memberAEmail, password: "WrongPassword123!" }),
+  });
+  assert.equal(badPassword.status, 401);
+
+  const invalidToken = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Authorization: "Bearer not-a-jwt" },
+  });
+  assert.equal(invalidToken.status, 401);
+
+  const expiredToken = jwt.sign(
+    { email: memberAEmail, role: "member" },
+    env.JWT_SECRET,
+    { algorithm: "HS256", subject: String(memberAId), expiresIn: -1 },
+  );
+  const expired = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${expiredToken}` },
+  });
+  assert.equal(expired.status, 401);
+});
+
+test("Admin booking deletion is protected and audit logged for approved bookings", async () => {
+  const created = await fetch(`${baseUrl}/api/bookings`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${memberAToken}`,
+    },
+    body: JSON.stringify({
+      hallId: 1,
+      eventName: "Delete workflow verification",
+      bookingDate: getFutureDate(30),
+      startTime: "08:00",
+      endTime: "09:00",
+      attendees: 10,
+    }),
+  });
+  assert.equal(created.status, 201);
+  const bookingId = ((await created.json()) as { booking: { id: number } }).booking.id;
+  createdBookingIds.push(bookingId);
+
+  const approved = await fetch(`${baseUrl}/api/admin/bookings/${bookingId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${adminToken}`,
+    },
+    body: JSON.stringify({ status: "approved" }),
+  });
+  assert.equal(approved.status, 200);
+
+  const memberDelete = await fetch(`${baseUrl}/api/admin/bookings/${bookingId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${memberAToken}` },
+  });
+  assert.equal(memberDelete.status, 403);
+
+  const deleted = await fetch(`${baseUrl}/api/admin/bookings/${bookingId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(deleted.status, 200);
+  assert.equal((await pool.query(`SELECT id FROM bookings WHERE id = $1`, [bookingId])).rowCount, 0);
+
+  const audit = await pool.query(
+    `SELECT action, details->>'previousStatus' AS previous_status
+     FROM audit_logs WHERE entity_type = 'booking' AND entity_id = $1`,
+    [bookingId],
+  );
+  assert.equal(audit.rows.some((row) => row.action === "booking.deleted" && row.previous_status === "approved"), true);
+});
+
+test("Booking reset rejects members and requires the exact confirmation phrase", async () => {
+  const memberReset = await fetch(`${baseUrl}/api/admin/bookings/reset`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${memberAToken}`,
+    },
+    body: JSON.stringify({ confirmation: "RESET BOOKINGS" }),
+  });
+  assert.equal(memberReset.status, 403);
+
+  const incompleteConfirmation = await fetch(`${baseUrl}/api/admin/bookings/reset`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${adminToken}`,
+    },
+    body: JSON.stringify({ confirmation: "reset" }),
+  });
+  assert.equal(incompleteConfirmation.status, 400);
 });

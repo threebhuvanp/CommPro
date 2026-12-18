@@ -21,11 +21,12 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
 import { HallImage } from "../components/HallImage";
 import { DashboardSkeleton, ErrorBanner } from "../components/LoadingState";
-import { AnimatedCounter, Reveal } from "../components/MotionPrimitives";
+import { DashboardCounter } from "../components/DashboardCounter";
+import { Reveal } from "../components/MotionPrimitives";
 import { StatusBadge } from "../components/StatusBadge";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
@@ -55,6 +56,7 @@ function getNotificationCategoryLabel(type: string): string {
 }
 
 export function MemberDashboardPage() {
+  const reducedMotion = useReducedMotion();
   const { user, updateProfile } = useAuth();
   const { showToast } = useToast();
 
@@ -316,7 +318,7 @@ export function MemberDashboardPage() {
                       <Icon className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
                     </div>
                     <p className="mt-3 font-serif text-4xl font-normal text-[#242522] dark:text-[#F3F0E9]">
-                      <AnimatedCounter value={stat.value} />
+                      <DashboardCounter value={stat.value} />
                     </p>
                   </div>
                 </Reveal>
@@ -357,10 +359,13 @@ export function MemberDashboardPage() {
                   </div>
                 ) : (
                   <div className="divide-y divide-[#D9D2C5]/70 dark:divide-[#2E2F29]">
-                    {upcomingBookings.map((booking) => (
-                      <div
+                    {upcomingBookings.map((booking, index) => (
+                      <motion.div
                         key={booking.id}
-                        className="flex flex-col justify-between gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                        initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : index * 0.035 }}
+                        className="flex flex-col justify-between gap-3 rounded-md py-4 transition-colors hover:bg-[#F3F0E9]/60 first:pt-0 last:pb-0 sm:flex-row sm:items-center dark:hover:bg-[#151613]/60"
                       >
                         <div>
                           <p className="font-serif text-lg text-[#242522] dark:text-[#F3F0E9]">
@@ -376,7 +381,7 @@ export function MemberDashboardPage() {
                           </p>
                         </div>
                         <StatusBadge status={booking.status} />
-                      </div>
+                      </motion.div>
                     ))}
                   </div>
                 )}
@@ -402,10 +407,13 @@ export function MemberDashboardPage() {
                   </p>
                 ) : (
                   <div className="divide-y divide-[#D9D2C5]/70 dark:divide-[#2E2F29]">
-                    {recentActivity.map((item) => (
-                      <div
+                    {recentActivity.map((item, index) => (
+                      <motion.div
                         key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                        initial={reducedMotion ? false : { opacity: 0, x: -5 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.18, delay: reducedMotion ? 0 : index * 0.035 }}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-md py-3.5 transition-colors hover:bg-[#F3F0E9]/60 first:pt-0 last:pb-0 dark:hover:bg-[#151613]/60"
                       >
                         <div>
                           <p className="font-serif text-base text-[#242522] dark:text-[#F3F0E9]">
@@ -417,7 +425,7 @@ export function MemberDashboardPage() {
                           </p>
                         </div>
                         <StatusBadge status={item.status} />
-                      </div>
+                      </motion.div>
                     ))}
                   </div>
                 )}
@@ -426,7 +434,12 @@ export function MemberDashboardPage() {
               {/* Saved Favourites + Community Halls */}
               <div className="grid gap-6 md:grid-cols-2">
                 {/* Saved Favourites */}
-                <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                <motion.section
+                  initial={reducedMotion ? false : { opacity: 0, y: 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.22 }}
+                  className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+                >
                   <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
                     <div className="flex items-center gap-2">
                       <Heart className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
@@ -487,10 +500,15 @@ export function MemberDashboardPage() {
                       ))}
                     </div>
                   )}
-                </section>
+                </motion.section>
 
                 {/* Available Halls */}
-                <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                <motion.section
+                  initial={reducedMotion ? false : { opacity: 0, y: 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : 0.04 }}
+                  className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+                >
                   <div className="mb-5 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-4 dark:border-[#2E2F29]">
                     <h2 className="font-serif text-2xl font-normal text-[#242522] dark:text-[#F3F0E9]">
                       Community Halls
@@ -545,14 +563,19 @@ export function MemberDashboardPage() {
                       ))}
                     </div>
                   )}
-                </section>
+                </motion.section>
               </div>
             </div>
 
             {/* Right Column: Profile, Preferences & Notification Centre */}
             <div className="space-y-6">
               {user ? (
-                <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                <motion.section
+                  initial={reducedMotion ? false : { opacity: 0, y: 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.22 }}
+                  className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+                >
                   <div className="mb-4 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-3 dark:border-[#2E2F29]">
                     <div className="flex items-center gap-3">
                       <div
@@ -595,8 +618,17 @@ export function MemberDashboardPage() {
                     </div>
                   ) : null}
 
+                  <AnimatePresence initial={false} mode="wait">
                   {editingProfile ? (
-                    <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-3">
+                    <motion.form
+                      key="profile-edit"
+                      initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: reducedMotion ? 0 : -3 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.16 }}
+                      onSubmit={(e) => void handleSaveProfile(e)}
+                      className="space-y-3"
+                    >
                       <div>
                         <label
                           htmlFor="profile-name"
@@ -658,9 +690,16 @@ export function MemberDashboardPage() {
                           <span>Save</span>
                         </button>
                       </div>
-                    </form>
+                    </motion.form>
                   ) : (
-                    <div className="space-y-2.5 text-xs text-[#5C5850] dark:text-[#B8B2A6]">
+                    <motion.div
+                      key="profile-readonly"
+                      initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.16 }}
+                      className="space-y-2.5 text-xs text-[#5C5850] dark:text-[#B8B2A6]"
+                    >
                       <p className="font-serif text-lg text-[#242522] dark:text-[#F3F0E9]">
                         {user.fullName}
                       </p>
@@ -682,14 +721,20 @@ export function MemberDashboardPage() {
                           })}
                         </span>
                       </div>
-                    </div>
+                    </motion.div>
                   )}
-                </section>
+                  </AnimatePresence>
+                </motion.section>
               ) : null}
 
               {/* Account Preferences */}
               {user ? (
-                <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+                <motion.section
+                  initial={reducedMotion ? false : { opacity: 0, y: 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : 0.04 }}
+                  className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+                >
                   <div className="mb-4 flex items-center gap-2 border-b border-[#D9D2C5]/70 pb-3 dark:border-[#2E2F29]">
                     <SlidersHorizontal className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
                     <h2 className="font-serif text-xl font-normal text-[#242522] dark:text-[#F3F0E9]">
@@ -743,11 +788,16 @@ export function MemberDashboardPage() {
                       <ThemeToggle variant="segmented" />
                     </div>
                   </div>
-                </section>
+                </motion.section>
               ) : null}
 
               {/* Notification Centre */}
-              <section className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]">
+              <motion.section
+                initial={reducedMotion ? false : { opacity: 0, y: 7 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : 0.08 }}
+                className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+              >
                 <div className="mb-4 flex items-center justify-between border-b border-[#D9D2C5]/70 pb-3 dark:border-[#2E2F29]">
                   <div className="flex items-center gap-2">
                     <Bell className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
@@ -755,9 +805,16 @@ export function MemberDashboardPage() {
                       Notification Centre
                     </h2>
                     {unreadCount > 0 ? (
-                      <span className="rounded-full bg-[#A18B68] px-2 py-0.5 text-[10px] font-medium text-[#FAF8F4] dark:bg-[#C5B08B] dark:text-[#151613]">
+                      <motion.span
+                        key={unreadCount}
+                        initial={reducedMotion ? false : { scale: 0.75, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.18 }}
+                        aria-label={`${unreadCount} unread notifications`}
+                        className="rounded-full bg-[#A18B68] px-2 py-0.5 text-[10px] font-medium text-[#FAF8F4] dark:bg-[#C5B08B] dark:text-[#151613]"
+                      >
                         {unreadCount}
-                      </span>
+                      </motion.span>
                     ) : null}
                   </div>
                   {unreadCount > 0 ? (
@@ -807,9 +864,14 @@ export function MemberDashboardPage() {
                   </p>
                 ) : (
                   <ul className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                    <AnimatePresence initial={false}>
                     {filteredNotifications.map((item) => (
-                      <li
+                      <motion.li
                         key={item.id}
+                        initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+                        animate={{ opacity: item.isRead ? 0.76 : 1, y: 0 }}
+                        exit={{ opacity: 0, height: 0, marginTop: 0, marginBottom: 0 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.16 }}
                         className={`rounded-lg border p-3 text-xs transition-all duration-300 ${
                           item.isRead
                             ? "border-[#D9D2C5]/60 bg-[#F3F0E9]/40 opacity-75 dark:border-[#2E2F29] dark:bg-[#151613]/60"
@@ -841,11 +903,12 @@ export function MemberDashboardPage() {
                         <p className="mt-1 text-[10px] text-[#6E6A61] dark:text-[#9E998E]">
                           {new Date(item.createdAt).toLocaleString()}
                         </p>
-                      </li>
+                      </motion.li>
                     ))}
+                    </AnimatePresence>
                   </ul>
                 )}
-              </section>
+              </motion.section>
             </div>
           </div>
 

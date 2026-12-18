@@ -28,7 +28,8 @@ export const requireAuth: RequestHandler = asyncHandler(async (req, _res, next) 
   const payload = verifyAccessToken(token);
 
   const result = await pool.query(
-    `SELECT id, full_name, email, phone, role, is_active, created_at
+    `SELECT id, full_name, email, phone, role, is_active,
+            notify_booking_updates, notify_cancellation_updates, created_at
      FROM users
      WHERE id = $1`,
     [payload.userId],

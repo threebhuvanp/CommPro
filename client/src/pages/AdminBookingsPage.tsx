@@ -1,5 +1,6 @@
 import { Calendar, Check, Clock, Mail, RotateCcw, Trash2, Users, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorBanner, LoadingSpinner } from "../components/LoadingState";
 import { StatusBadge } from "../components/StatusBadge";
@@ -17,6 +18,7 @@ const STATUS_FILTERS: { label: string; value: BookingStatus | "all" }[] = [
 ];
 
 export function AdminBookingsPage() {
+  const reducedMotion = useReducedMotion();
   const { showToast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [halls, setHalls] = useState<Hall[]>([]);
@@ -33,8 +35,8 @@ export function AdminBookingsPage() {
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setError(null);
     try {
       const [bookingsData, hallsData] = await Promise.all([
@@ -70,7 +72,7 @@ export function AdminBookingsPage() {
         status === "approved" ? "Booking approved" : "Booking rejected",
         "success",
       );
-      await loadData();
+      await loadData(false);
     } catch (err) {
       showToast(getApiErrorMessage(err, "Action failed"), "error");
     } finally {
@@ -93,7 +95,7 @@ export function AdminBookingsPage() {
         decision === "approved" ? "Cancellation approved" : "Cancellation declined",
         "success",
       );
-      await loadData();
+      await loadData(false);
     } catch (err) {
       showToast(getApiErrorMessage(err, "Failed to review cancellation"), "error");
     } finally {
@@ -106,7 +108,7 @@ export function AdminBookingsPage() {
     try {
       await adminApi.deleteBooking(id);
       showToast("Booking deleted", "success");
-      await loadData();
+      await loadData(false);
       return true;
     } catch (err) {
       showToast(getApiErrorMessage(err, "Failed to delete booking"), "error");
@@ -122,7 +124,7 @@ export function AdminBookingsPage() {
       const { deletedCount } = await adminApi.resetBookings();
       showToast(`${deletedCount} booking${deletedCount === 1 ? "" : "s"} removed`, "success");
       setResetDialogOpen(false);
-      await loadData();
+      await loadData(false);
     } catch (err) {
       showToast(getApiErrorMessage(err, "Failed to reset bookings"), "error");
     } finally {
@@ -223,9 +225,12 @@ export function AdminBookingsPage() {
             {bookings.map((booking) => {
               const busy = processingId === booking.id;
               return (
-                <article
+                <motion.article
                   key={booking.id}
-                  className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 dark:border-[#2E2F29] dark:bg-[#1E1F1B]"
+                  initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.18 }}
+                  className="rounded-xl border border-[#D9D2C5] bg-[#FAF8F4] p-6 transition-colors hover:border-[#A18B68]/60 dark:border-[#2E2F29] dark:bg-[#1E1F1B] dark:hover:border-[#C5B08B]/40"
                 >
                   <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
                     <div className="space-y-2.5">
@@ -356,7 +361,7 @@ export function AdminBookingsPage() {
                       </button>
                     </div>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
           </div>

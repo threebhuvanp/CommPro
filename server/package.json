@@ -8,6 +8,7 @@
     "build": "tsc --pretty false",
     "start": "node dist/index.js",
     "seed:admin": "tsx src/scripts/seedAdmin.ts",
+    "seed:halls": "tsx src/scripts/seedHalls.ts",
     "test": "tsx --test tests/*.test.ts"
   },
   "keywords": [],

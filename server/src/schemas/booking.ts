@@ -113,6 +113,18 @@ export const availabilityQuerySchema = z
   })
   .strict();
 
+export const monthStringRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export const monthAvailabilityQuerySchema = z
+  .object({
+    hall_id: positiveIntIdSchema,
+    month: z
+      .string()
+      .trim()
+      .regex(monthStringRegex, "Invalid month (expected YYYY-MM)"),
+  })
+  .strict();
+
 export const myBookingsQuerySchema = z
   .object({
     status: bookingStatusSchema.optional(),
@@ -133,9 +145,39 @@ export const reviewBookingParamsSchema = z
   })
   .strict();
 
+export const resetBookingsBodySchema = z
+  .object({
+    confirmation: z.literal("RESET BOOKINGS", {
+      error: "Confirmation text must be exactly 'RESET BOOKINGS'",
+    }),
+  })
+  .strict();
+
 export const reviewBookingBodySchema = z
   .object({
     status: z.enum(["approved", "rejected"]),
+    adminNotes: z
+      .preprocess(
+        (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+        z.string().trim().max(1000).nullable().optional(),
+      )
+      .transform((value) => value ?? null),
+  })
+  .strict();
+
+export const cancelRequestBodySchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .min(3, "Cancellation reason must be at least 3 characters")
+      .max(500, "Cancellation reason must be at most 500 characters"),
+  })
+  .strict();
+
+export const reviewCancellationBodySchema = z
+  .object({
+    decision: z.enum(["approved", "rejected"]),
     adminNotes: z
       .preprocess(
         (value) => (typeof value === "string" && value.trim() === "" ? null : value),
@@ -189,6 +231,9 @@ export const bookingRowSchema = z
     admin_notes: z.string().nullable(),
     reviewed_by: positiveIntIdSchema.nullable(),
     reviewed_at: nullableIsoDatetimeSchema,
+    cancellation_requested_at: nullableIsoDatetimeSchema.optional(),
+    cancellation_reason: z.string().nullable().optional(),
+    cancellation_status: z.enum(["pending", "approved", "rejected"]).nullable().optional(),
     created_at: isoDatetimeSchema,
     updated_at: isoDatetimeSchema,
   })
@@ -210,6 +255,9 @@ export const bookingRowSchema = z
     adminNotes: row.admin_notes,
     reviewedBy: row.reviewed_by,
     reviewedAt: row.reviewed_at,
+    cancellationRequestedAt: row.cancellation_requested_at ?? null,
+    cancellationReason: row.cancellation_reason ?? null,
+    cancellationStatus: row.cancellation_status ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }));

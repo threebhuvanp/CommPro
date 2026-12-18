@@ -11,8 +11,10 @@ import {
   blockRowSchema,
   bookingRowSchema,
   createBlockBodySchema,
+  resetBookingsBodySchema,
   reviewBookingBodySchema,
   reviewBookingParamsSchema,
+  reviewCancellationBodySchema,
 } from "../schemas/booking";
 import { hasOverlappingMaintenanceBlock } from "../services/availability";
 
@@ -67,6 +69,7 @@ adminRouter.get(
          TO_CHAR(b.start_time, 'HH24:MI:SS') AS start_time,
          TO_CHAR(b.end_time, 'HH24:MI:SS') AS end_time,
          b.attendees, b.status, b.admin_notes, b.reviewed_by, b.reviewed_at,
+         b.cancellation_requested_at, b.cancellation_reason, b.cancellation_status,
          b.created_at, b.updated_at
        FROM bookings b
        JOIN halls h ON h.id = b.hall_id
@@ -191,6 +194,7 @@ adminRouter.patch(
              TO_CHAR(start_time, 'HH24:MI:SS') AS start_time,
              TO_CHAR(end_time, 'HH24:MI:SS') AS end_time,
              attendees, status, admin_notes, reviewed_by, reviewed_at,
+             cancellation_requested_at, cancellation_reason, cancellation_status,
              created_at, updated_at`,
           [input.status, input.adminNotes, adminId, params.id],
         );
@@ -232,10 +236,256 @@ adminRouter.patch(
         ],
       );
 
+      await client.query(
+        `INSERT INTO notifications (user_id, booking_id, title, message, type)
+         SELECT
+           u.id, $2, $3, $4, $5
+         FROM users u
+         WHERE u.id = $1 AND u.notify_booking_updates = TRUE`,
+        [
+          Number(existing.user_id),
+          params.id,
+          input.status === "approved"
+            ? `Booking Approved: ${existing.event_name}`
+            : `Booking Rejected: ${existing.event_name}`,
+          input.adminNotes
+            ? `${input.status === "approved" ? "Approved" : "Rejected"} — ${input.adminNotes}`
+            : `Your reservation for ${existing.booking_date} (${existing.start_time.slice(0, 5)}–${existing.end_time.slice(0, 5)}) was ${input.status}.`,
+          input.status === "approved" ? "booking_approved" : "booking_rejected",
+        ],
+      );
+
       return parsedBooking.data;
     });
 
     res.json({ booking: updatedBooking });
+  }),
+);
+
+adminRouter.patch(
+  "/bookings/:id/cancellation",
+  asyncHandler(async (req, res) => {
+    if (!req.user) {
+      throw new HttpError(401, "Authentication required");
+    }
+    const adminId = req.user.id;
+    const params = reviewBookingParamsSchema.parse(req.params);
+    const input = reviewCancellationBodySchema.parse(req.body);
+
+    const updatedBooking = await withTransaction(async (client) => {
+      const existingResult = await client.query(
+        `SELECT
+           b.id, b.user_id, b.hall_id, b.event_name,
+           TO_CHAR(b.booking_date, 'YYYY-MM-DD') AS booking_date,
+           TO_CHAR(b.start_time, 'HH24:MI:SS') AS start_time,
+           TO_CHAR(b.end_time, 'HH24:MI:SS') AS end_time,
+           b.status, b.cancellation_status, b.admin_notes
+         FROM bookings b
+         WHERE b.id = $1
+         FOR UPDATE OF b`,
+        [params.id],
+      );
+
+      const existing = existingResult.rows[0] as
+        | {
+            id: unknown;
+            user_id: unknown;
+            hall_id: unknown;
+            event_name: string;
+            booking_date: string;
+            start_time: string;
+            end_time: string;
+            status: string;
+            cancellation_status: string | null;
+            admin_notes: string | null;
+          }
+        | undefined;
+
+      if (!existing) {
+        throw new HttpError(404, "Booking not found");
+      }
+
+      if (existing.cancellation_status !== "pending") {
+        throw new HttpError(409, "No pending cancellation request for this booking");
+      }
+
+      const nextBookingStatus =
+        input.decision === "approved" ? "cancelled" : existing.status;
+
+      const updateResult = await client.query(
+        `UPDATE bookings
+         SET status = $1::booking_status,
+             cancellation_status = $2,
+             admin_notes = COALESCE($3, admin_notes),
+             reviewed_by = $4,
+             reviewed_at = NOW(),
+             updated_at = NOW()
+         WHERE id = $5
+         RETURNING
+           id, user_id, hall_id, event_name, event_description,
+           TO_CHAR(booking_date, 'YYYY-MM-DD') AS booking_date,
+           TO_CHAR(start_time, 'HH24:MI:SS') AS start_time,
+           TO_CHAR(end_time, 'HH24:MI:SS') AS end_time,
+           attendees, status, admin_notes, reviewed_by, reviewed_at,
+           cancellation_requested_at, cancellation_reason, cancellation_status,
+           created_at, updated_at`,
+        [nextBookingStatus, input.decision, input.adminNotes, adminId, params.id],
+      );
+
+      const parsedBooking = bookingRowSchema.safeParse(updateResult.rows[0]);
+      if (!parsedBooking.success) {
+        console.error(
+          "Updated cancellation booking failed validation",
+          parsedBooking.error.issues,
+        );
+        throw new HttpError(500, "Internal server error");
+      }
+
+      const action =
+        input.decision === "approved"
+          ? "booking.cancellation_approved"
+          : "booking.cancellation_rejected";
+
+      await client.query(
+        `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, details)
+         VALUES ($1, $2, 'booking', $3, $4::jsonb)`,
+        [
+          adminId,
+          action,
+          params.id,
+          JSON.stringify({
+            hallId: Number(existing.hall_id),
+            previousStatus: existing.status,
+            newStatus: nextBookingStatus,
+            decision: input.decision,
+            adminNotes: input.adminNotes,
+          }),
+        ],
+      );
+
+      await client.query(
+        `INSERT INTO notifications (user_id, booking_id, title, message, type)
+         SELECT
+           u.id, $2, $3, $4, $5
+         FROM users u
+         WHERE u.id = $1 AND u.notify_cancellation_updates = TRUE`,
+        [
+          Number(existing.user_id),
+          params.id,
+          input.decision === "approved"
+            ? `Cancellation Approved: ${existing.event_name}`
+            : `Cancellation Declined: ${existing.event_name}`,
+          input.adminNotes
+            ? `${input.decision === "approved" ? "Cancelled" : "Cancellation declined"} — ${input.adminNotes}`
+            : input.decision === "approved"
+              ? `Your cancellation request for ${existing.booking_date} was approved.`
+              : `Your cancellation request for ${existing.booking_date} was declined.`,
+          input.decision === "approved"
+            ? "cancellation_approved"
+            : "cancellation_rejected",
+        ],
+      );
+
+      return parsedBooking.data;
+    });
+
+    res.json({ booking: updatedBooking });
+  }),
+);
+
+adminRouter.delete(
+  "/bookings/:id",
+  asyncHandler(async (req, res) => {
+    if (!req.user) {
+      throw new HttpError(401, "Authentication required");
+    }
+    const adminId = req.user.id;
+    const params = reviewBookingParamsSchema.parse(req.params);
+
+    await withTransaction(async (client) => {
+      const existingResult = await client.query(
+        `SELECT
+           id, user_id, hall_id, event_name,
+           TO_CHAR(booking_date, 'YYYY-MM-DD') AS booking_date,
+           TO_CHAR(start_time, 'HH24:MI:SS') AS start_time,
+           TO_CHAR(end_time, 'HH24:MI:SS') AS end_time,
+           status
+         FROM bookings
+         WHERE id = $1
+         FOR UPDATE`,
+        [params.id],
+      );
+
+      const existing = existingResult.rows[0] as
+        | {
+            id: unknown;
+            user_id: unknown;
+            hall_id: unknown;
+            event_name: string;
+            booking_date: string;
+            start_time: string;
+            end_time: string;
+            status: string;
+          }
+        | undefined;
+
+      if (!existing) {
+        throw new HttpError(404, "Booking not found");
+      }
+
+      await client.query(`DELETE FROM bookings WHERE id = $1`, [params.id]);
+
+      await client.query(
+        `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, details)
+         VALUES ($1, 'booking.deleted', 'booking', $2, $3::jsonb)`,
+        [
+          adminId,
+          params.id,
+          JSON.stringify({
+            hallId: Number(existing.hall_id),
+            userId: Number(existing.user_id),
+            eventName: existing.event_name,
+            bookingDate: existing.booking_date,
+            startTime: existing.start_time,
+            endTime: existing.end_time,
+            previousStatus: existing.status,
+          }),
+        ],
+      );
+    });
+
+    res.json({ deletedId: params.id, message: "Booking deleted successfully" });
+  }),
+);
+
+adminRouter.post(
+  "/bookings/reset",
+  asyncHandler(async (req, res) => {
+    if (!req.user) {
+      throw new HttpError(401, "Authentication required");
+    }
+    const adminId = req.user.id;
+    resetBookingsBodySchema.parse(req.body);
+
+    const deletedCount = await withTransaction(async (client) => {
+      const deletedResult = await client.query(
+        `DELETE FROM bookings RETURNING id`,
+      );
+      const count = deletedResult.rowCount ?? deletedResult.rows.length;
+
+      await client.query(
+        `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, details)
+         VALUES ($1, 'booking.reset_all', 'booking', NULL, $2::jsonb)`,
+        [adminId, JSON.stringify({ deletedCount: count })],
+      );
+
+      return count;
+    });
+
+    res.json({
+      deletedCount,
+      message: `All bookings reset (${deletedCount} removed)`,
+    });
   }),
 );
 

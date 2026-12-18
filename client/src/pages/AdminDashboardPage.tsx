@@ -12,9 +12,11 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
 import { DashboardSkeleton, ErrorBanner } from "../components/LoadingState";
-import { AnimatedCounter, Reveal } from "../components/MotionPrimitives";
+import { DashboardCounter } from "../components/DashboardCounter";
+import { Reveal } from "../components/MotionPrimitives";
 import { StatusBadge } from "../components/StatusBadge";
 import { useToast } from "../context/ToastContext";
 import { adminApi, getApiErrorMessage, hallsApi } from "../lib/api";
@@ -22,6 +24,7 @@ import { formatDate, formatTime } from "../lib/format";
 import type { Booking, Hall } from "../types/api";
 
 export function AdminDashboardPage() {
+  const reducedMotion = useReducedMotion();
   const { showToast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [halls, setHalls] = useState<Hall[]>([]);
@@ -29,8 +32,8 @@ export function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [processingId, setProcessingId] = useState<number | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setError(null);
     try {
       const [bookingsData, hallsData] = await Promise.all([
@@ -58,7 +61,7 @@ export function AdminDashboardPage() {
         status === "approved" ? "Booking approved" : "Booking rejected",
         "success",
       );
-      await loadData();
+      await loadData(false);
     } catch (err) {
       showToast(getApiErrorMessage(err, "Failed to update booking"), "error");
     } finally {
@@ -187,7 +190,7 @@ export function AdminDashboardPage() {
                       <Icon className="h-4 w-4 text-[#A18B68] dark:text-[#C5B08B]" />
                     </div>
                     <p className="mt-3 font-serif text-4xl font-normal text-[#242522] dark:text-[#F3F0E9]">
-                      <AnimatedCounter value={stat.value} />
+                      <DashboardCounter value={stat.value} />
                     </p>
                   </div>
                 </Reveal>
@@ -232,6 +235,7 @@ export function AdminDashboardPage() {
                             height="88"
                             viewBox="0 0 88 88"
                             className="-rotate-90"
+                            role="img"
                             aria-label={`Approval rate ${approvalRate}%`}
                           >
                             <circle
@@ -252,8 +256,9 @@ export function AdminDashboardPage() {
                               strokeWidth="6"
                               strokeDasharray={circumference}
                               strokeDashoffset={dashOffset}
+                              style={{ transition: reducedMotion ? "none" : "stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1)" }}
                               strokeLinecap="round"
-                              className="text-[#3E6B52] transition-all duration-700 ease-out dark:text-[#7BB694]"
+                              className="text-[#3E6B52] dark:text-[#7BB694]"
                             />
                           </svg>
                           <p className="mt-2 font-serif text-xl text-[#242522] dark:text-[#F3F0E9]">
@@ -279,9 +284,12 @@ export function AdminDashboardPage() {
                           </span>
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE4D8] dark:bg-[#151613]">
-                          <div
-                            style={{ width: `${bookings.length === 0 ? 0 : item.pct}%` }}
-                            className={`h-full rounded-full transition-all duration-700 ease-out ${item.barClass}`}
+                          <motion.div
+                            initial={reducedMotion ? false : { scaleX: 0 }}
+                            animate={{ scaleX: bookings.length === 0 ? 0 : item.pct / 100 }}
+                            transition={{ duration: reducedMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+                            style={{ transformOrigin: "left", width: "100%" }}
+                            className={`h-full rounded-full ${item.barClass}`}
                           />
                         </div>
                       </div>
@@ -325,9 +333,12 @@ export function AdminDashboardPage() {
                           </span>
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAE4D8] dark:bg-[#151613]">
-                          <div
-                            style={{ width: `${item.count === 0 ? 0 : item.pct}%` }}
-                            className="h-full rounded-full bg-[#A18B68] transition-all duration-700 ease-out dark:bg-[#C5B08B]"
+                          <motion.div
+                            initial={reducedMotion ? false : { scaleX: 0 }}
+                            animate={{ scaleX: item.count === 0 ? 0 : item.pct / 100 }}
+                            transition={{ duration: reducedMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+                            style={{ transformOrigin: "left", width: "100%" }}
+                            className="h-full rounded-full bg-[#A18B68] dark:bg-[#C5B08B]"
                           />
                         </div>
                       </div>
@@ -364,12 +375,18 @@ export function AdminDashboardPage() {
               </div>
             ) : (
               <div className="divide-y divide-[#D9D2C5]/70 dark:divide-[#2E2F29]">
+                <AnimatePresence initial={false}>
                 {pendingBookings.slice(0, 6).map((booking) => {
                   const busy = processingId === booking.id;
                   return (
-                    <div
+                    <motion.div
                       key={booking.id}
-                      className="flex flex-col justify-between gap-4 py-4 first:pt-0 last:pb-0 md:flex-row md:items-center"
+                      initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, height: 0, marginTop: 0, marginBottom: 0 }}
+                      layout
+                      transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                      className="flex flex-col justify-between gap-4 rounded-md py-4 transition-colors hover:bg-[#F3F0E9]/70 first:pt-0 last:pb-0 md:flex-row md:items-center dark:hover:bg-[#151613]/60"
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2.5">
@@ -418,9 +435,10 @@ export function AdminDashboardPage() {
                           <span>Reject</span>
                         </button>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
+                </AnimatePresence>
               </div>
             )}
           </section>
@@ -445,10 +463,13 @@ export function AdminDashboardPage() {
                 </Link>
               </div>
               <div className="divide-y divide-[#D9D2C5]/70 dark:divide-[#2E2F29]">
-                {halls.map((hall) => (
-                  <div
+                {halls.map((hall, index) => (
+                  <motion.div
                     key={hall.id}
-                    className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                    initial={reducedMotion ? false : { opacity: 0, x: -4 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.17, delay: reducedMotion ? 0 : index * 0.025 }}
+                    className="flex items-center justify-between gap-3 rounded-md py-3.5 transition-colors hover:bg-[#F3F0E9]/70 first:pt-0 last:pb-0 dark:hover:bg-[#151613]/60"
                   >
                     <div className="min-w-0">
                       <Link
@@ -473,7 +494,7 @@ export function AdminDashboardPage() {
                     >
                       {hall.isActive ? "Active" : "Inactive"}
                     </span>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </section>
@@ -501,10 +522,13 @@ export function AdminDashboardPage() {
                 </p>
               ) : (
                 <div className="divide-y divide-[#D9D2C5]/70 dark:divide-[#2E2F29]">
-                  {recentBookings.map((booking) => (
-                    <div
+                  {recentBookings.map((booking, index) => (
+                    <motion.div
                       key={booking.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                      initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.18, delay: reducedMotion ? 0 : index * 0.03 }}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-md py-3.5 transition-colors hover:bg-[#F3F0E9]/70 first:pt-0 last:pb-0 dark:hover:bg-[#151613]/60"
                     >
                       <div>
                         <p className="font-serif text-base text-[#242522] dark:text-[#F3F0E9]">
@@ -516,7 +540,7 @@ export function AdminDashboardPage() {
                         </p>
                       </div>
                       <StatusBadge status={booking.status} />
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               )}
